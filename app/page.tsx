@@ -1,15 +1,20 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { q } from "../lib/db";
-import { SITE_ORIGIN } from "../lib/origin";
+import { requestOrigin } from "../lib/origin";
 
-// 首页在构建期预渲染：数据在 next build 时从库里读一次并烤进产物。
-export const dynamic = "force-static";
+// alt 实现：不用 force-static/force-dynamic，靠 revalidate = 0 + connection() 声明按请求渲染，
+// 构建期不会去连数据库。
+export const revalidate = 0;
 
-export const metadata: Metadata = {
-  title: "活动列表 · signupkit 活动报名站",
-  alternates: { canonical: `${SITE_ORIGIN}/` }
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const origin = await requestOrigin();
+  return {
+    title: "活动列表 · signupkit 活动报名站",
+    alternates: { canonical: `${origin}/` }
+  };
+}
 
 type EventRow = {
   id: number;
@@ -24,6 +29,7 @@ type EventRow = {
 };
 
 export default async function HomePage() {
+  await connection();
   const events = await q<EventRow>(
     `SELECT e.id, e.slug, e.title, e.venue, e.city, e.status, e.capacity,
             to_char(e.starts_at AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD HH24:MI') AS starts_at,

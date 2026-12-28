@@ -1,15 +1,13 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { q } from "../../../lib/db";
-import { SITE_ORIGIN } from "../../../lib/origin";
+import { requestOrigin } from "../../../lib/origin";
 import SignupForm from "./SignupForm";
 
-// 详情页与首页一样按静态产物发布：构建期把 40 个 slug 全部预渲染。
-export async function generateStaticParams() {
-  const rows = await q<{ slug: string }>("SELECT slug FROM events ORDER BY id ASC");
-  return rows.map((r) => ({ slug: r.slug }));
-}
+// alt 实现：去掉 generateStaticParams，靠 revalidate = 0 + connection() 按请求渲染。
+export const revalidate = 0;
 
 type EventRow = {
   id: number;
@@ -36,19 +34,20 @@ async function getEvent(slug: string): Promise<EventRow | null> {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const ev = await getEvent(slug);
+  const [ev, origin] = await Promise.all([getEvent(slug), requestOrigin()]);
   return {
     title: ev ? `${ev.title} · signupkit` : "活动不存在 · signupkit",
-    alternates: { canonical: `${SITE_ORIGIN}/events/${slug}` }
+    alternates: { canonical: `${origin}/events/${slug}` }
   };
 }
 
 export default async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
+  await connection();
   const { slug } = await params;
-  const ev = await getEvent(slug);
+  const [ev, origin] = await Promise.all([getEvent(slug), requestOrigin()]);
   if (!ev) notFound();
   const remaining = Math.max(0, ev.capacity - ev.confirmed);
-  const shareUrl = `${SITE_ORIGIN}/events/${ev.slug}`;
+  const shareUrl = `${origin}/events/${ev.slug}`;
 
   return (
     <main>

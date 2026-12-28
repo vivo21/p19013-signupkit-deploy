@@ -8,7 +8,8 @@ export function pool(): Pool {
     g.__signupkitPool = new Pool({
       connectionString: process.env.DATABASE_URL,
       application_name: "signupkit",
-      max: 5
+      max: 5,
+      connectionTimeoutMillis: 3000
     });
   }
   return g.__signupkitPool;
