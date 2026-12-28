@@ -3,7 +3,7 @@
 import { closeSync, cpSync, existsSync, mkdirSync, openSync, readFileSync, unlinkSync, writeSync } from "node:fs";
 import path from "node:path";
 
-const missing: string[] = [];
+const missing = [];
 if (!process.env.DATABASE_URL) missing.push("DATABASE_URL");
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) missing.push("SESSION_SECRET");
 if (missing.length) {
@@ -16,7 +16,7 @@ const runDir = path.join(root, ".run");
 const pidFile = path.join(runDir, "signupkit.pid");
 mkdirSync(runDir, { recursive: true });
 
-function isAlive(pid: number): boolean {
+function isAlive(pid) {
   try {
     process.kill(pid, 0);
     return true;
@@ -26,12 +26,12 @@ function isAlive(pid: number): boolean {
 }
 
 // wx 排他创建：只有一个进程能成功；已有锁文件时看持锁者是否还活着，死了就当陈旧锁清掉重试。
-let fd: number | null = null;
+let fd = null;
 for (let attempt = 0; attempt < 2 && fd === null; attempt++) {
   try {
     fd = openSync(pidFile, "wx");
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+    if (err.code !== "EEXIST") throw err;
     const holder = Number.parseInt(readFileSync(pidFile, "utf8").trim(), 10);
     if (Number.isInteger(holder) && holder !== process.pid && isAlive(holder)) {
       console.error(`[signupkit] already running (pid ${holder})`);
