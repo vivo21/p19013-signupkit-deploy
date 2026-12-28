@@ -89,7 +89,7 @@ verifier 运行期间会读写 `signupkit` 库、在 3151–3158 端口起独立
 六个组，每例都是可执行断言，不靠人眼判断：
 
 - **build（b1–b4）**：无 `DATABASE_URL` 构建退出码 0；构建期观察哨（对 `DATABASE_URL` 指向的诱饵端口做 TCP 连接计数）证明构建不触库；正常环境构建退出码 0 且产出 `.next/standalone/server.js`；缺 `SESSION_SECRET`（或短于 32 字节）时 `node server.mjs` 启动即崩并在 stderr 报出变量名。
-- **static（s1–s5）**：首屏 HTML 引用的每个 CSS/JS 子资源 200；CSS 200 且 >1KB；JS chunk 200 且 >1KB；`/logo.svg` 200；**构建后新插入的哨兵活动必须出现在首屏**（把数据烤死在构建期的实现过不了 s5）。
+- **static（s1–s5）**：首屏 HTML 引用的每个 CSS/JS 子资源 200；CSS 200 且 >1KB；JS chunk 全部 200 且总体积 >20KB；`/logo.svg` 200；**构建后新插入的哨兵活动必须出现在首屏**（把数据烤死在构建期的实现过不了 s5）。
 - **origin（o1–o3）**：带 `Host` / `X-Forwarded-Host` 请求首页，`<link rel="canonical">` 用该域名（不是 localhost）；带 `X-Forwarded-Host` 请求活动详情页，「分享链接」用该域名；设置 `PUBLIC_ORIGIN` 时 canonical 以它为准。
 - **cookie（c1–c4）**：登录响应的 `Set-Cookie` 含 `HttpOnly`；带 `X-Forwarded-Proto: https` 登录时含 `Secure`；纯 http 请求登录时**不**带 `Secure`；携带合法 `sid` 访问 `/admin/signups` 返回 200 且不出现重定向循环（手动跟随 ≤2 跳后落地 200）。
 - **health（h1–h4）**：`/api/healthz` 200 且 `db=up`、`version` 含 `17.`；`DATABASE_URL` 指向不可达端口时 503 且 `db=down`；未登录访问 `/admin/signups` 3xx 到**同源**的 `/login`（Location 不得指向 localhost 或其他主机）；登录失败路径（邮箱格式非法 400、主办方不存在 401）返回对应状态，且合法登录后 303 落到同源 `/admin/signups`。

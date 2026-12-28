@@ -323,6 +323,16 @@ export async function startServer(opts: StartOpts): Promise<ServerHandle> {
   throw new Error(`server not ready on ${opts.port} within ${opts.timeoutMs ?? 60000}ms\n${log}`);
 }
 
+// 单实例锁要求同一时刻只能起一个实例：需要起服的用例一律用 withServer 串行起停
+export async function withServer<T>(opts: StartOpts, fn: (h: ServerHandle) => Promise<T>): Promise<T> {
+  const h = await startServer(opts);
+  try {
+    return await fn(h);
+  } finally {
+    await stopServer(h);
+  }
+}
+
 // 投递停机信号：POSIX 用真 SIGTERM；Windows 经 IPC 让 signal-host 触发 process.emit("SIGTERM")
 export function requestShutdown(h: ServerHandle): void {
   if (h.exited()) return;

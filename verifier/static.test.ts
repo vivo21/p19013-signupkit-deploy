@@ -53,15 +53,18 @@ test("s2 首屏引用的样式表 200 且正文大于 1KB", async () => {
   }
 });
 
-test("s3 首屏引用的脚本 chunk 200 且正文大于 1KB", async () => {
+test("s3 首屏引用的脚本 chunk 全部 200 且总体积大于 20KB", async () => {
   const home = await httpRequest({ port: PORT, path: "/" });
   const { js } = subresources(home.body);
   expect(js.length, "首屏应引用至少一个 JS chunk").toBeGreaterThan(0);
+  let total = 0;
   for (const u of js) {
     const r = await httpRequest({ port: PORT, path: u });
     expect(r.status, `${u} 状态`).toBe(200);
-    expect(r.body.length, `${u} 体积 ${r.body.length}`).toBeGreaterThan(1024);
+    expect(r.body.length, `${u} 体积 ${r.body.length}`).toBeGreaterThan(50);
+    total += r.body.length;
   }
+  expect(total, `首屏 JS 总体积 ${total}`).toBeGreaterThan(20000);
 });
 
 test("s4 /logo.svg 返回 200 且是 SVG", async () => {

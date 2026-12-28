@@ -39,7 +39,7 @@ export default async function AdminSignupsPage({
             to_char(created_at AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD HH24:MI') AS created_at
        FROM signups
       WHERE event_id = $1
-      ORDER BY id DESC
+      ORDER BY signups.id DESC
       LIMIT $2 OFFSET $3`,
     [eventId, PAGE_SIZE, (page - 1) * PAGE_SIZE]
   );
