@@ -1,0 +1,18 @@
+# 部署样例：systemd 单元。server.mjs 作为主进程（容器里就是 1 号进程），
+# 停止时 systemd 发 SIGTERM，由它负责把在途请求排空后退出。
+[Unit]
+Description=signupkit 活动报名站
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+WorkingDirectory=/srv/signupkit
+EnvironmentFile=/etc/signupkit/env
+ExecStart=/usr/bin/node server.mjs
+Restart=on-failure
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target
