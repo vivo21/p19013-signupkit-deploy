@@ -1,0 +1,352 @@
+diff --git a/app/admin/signups/page.tsx b/app/admin/signups/page.tsx
+index 8b425a3..287ddcc 100644
+--- a/app/admin/signups/page.tsx
++++ b/app/admin/signups/page.tsx
+@@ -3,7 +3,6 @@ import { cookies } from "next/headers";
+ import { redirect } from "next/navigation";
+ import { q } from "../../../lib/db";
+ import { verifyOrganizer } from "../../../lib/session";
+-import { SITE_ORIGIN } from "../../../lib/origin";
+ 
+ export const dynamic = "force-dynamic";
+ 
+@@ -20,12 +19,12 @@ export default async function AdminSignupsPage({
+ }) {
+   const jar = await cookies();
+   const orgId = verifyOrganizer(jar.get("sid")?.value);
+-  if (!orgId) redirect(`${SITE_ORIGIN}/login`);
++  if (!orgId) redirect("/login");
+ 
+   const sp = await searchParams;
+   const orgs = await q<Organizer>("SELECT id, email, name FROM organizers WHERE id = $1", [orgId]);
+   const me = orgs[0];
+-  if (!me) redirect(`${SITE_ORIGIN}/login`);
++  if (!me) redirect("/login");
+ 
+   const events = await q<EventRow>("SELECT id, title FROM events ORDER BY id ASC LIMIT 8");
+   const requested = Number(sp.event ?? "1");
+diff --git a/app/api/auth/login/route.ts b/app/api/auth/login/route.ts
+index 998ea6e..c25d3ae 100644
+--- a/app/api/auth/login/route.ts
++++ b/app/api/auth/login/route.ts
+@@ -1,7 +1,8 @@
++import { cookies } from "next/headers";
+ import { NextResponse, type NextRequest } from "next/server";
+ import { q } from "../../../../lib/db";
+ import { signOrganizer } from "../../../../lib/session";
+-import { SITE_ORIGIN } from "../../../../lib/origin";
++import { forwardedHttps } from "../../../../lib/origin";
+ 
+ export const dynamic = "force-dynamic";
+ 
+@@ -34,10 +35,16 @@ export async function POST(req: NextRequest) {
+     return NextResponse.json({ error: "unknown_organizer" }, { status: 401 });
+   }
+ 
+-  const res = NextResponse.redirect(`${SITE_ORIGIN}/admin/signups`, 303);
+-  res.cookies.set("sid", signOrganizer(org.id), {
++  // alt 实现：走 cookies() 写入（与 res.cookies.set 等价），Secure 仅在反代声明 https 时开启。
++  const jar = await cookies();
++  jar.set("sid", signOrganizer(org.id), {
+     path: "/",
+-    sameSite: "lax"
++    httpOnly: true,
++    sameSite: "lax",
++    secure: forwardedHttps(req.headers)
++  });
++  return new NextResponse(null, {
++    status: 303,
++    headers: { location: "/admin/signups", "cache-control": "no-store" }
+   });
+-  return res;
+ }
+diff --git a/app/api/auth/logout/route.ts b/app/api/auth/logout/route.ts
+index 7476401..5df9e2d 100644
+--- a/app/api/auth/logout/route.ts
++++ b/app/api/auth/logout/route.ts
+@@ -1,11 +1,11 @@
++import { cookies } from "next/headers";
+ import { NextResponse, type NextRequest } from "next/server";
+-import { SITE_ORIGIN } from "../../../../lib/origin";
+ 
+ export const dynamic = "force-dynamic";
+ 
+-// POST /api/auth/logout：清 Cookie 并回到登录页
++// POST /api/auth/logout：清 Cookie 并回到同源登录页
+ export async function POST(_req: NextRequest) {
+-  const res = NextResponse.redirect(`${SITE_ORIGIN}/login`, 303);
+-  res.cookies.set("sid", "", { path: "/", maxAge: 0 });
+-  return res;
++  const jar = await cookies();
++  jar.set("sid", "", { path: "/", maxAge: 0 });
++  return new NextResponse(null, { status: 303, headers: { location: "/login", "cache-control": "no-store" } });
+ }
+diff --git a/app/api/healthz/route.ts b/app/api/healthz/route.ts
+new file mode 100644
+index 0000000..23a206d
+--- /dev/null
++++ b/app/api/healthz/route.ts
+@@ -0,0 +1,30 @@
++import { Client } from "pg";
++import { NextResponse } from "next/server";
++
++export const dynamic = "force-dynamic";
++
++// alt 实现：每次探活开一条独立短连接，探完即关，不占业务连接池；
++// 数据库不可达时明确返回 503 + db=down。
++export async function GET() {
++  const client = new Client({
++    connectionString: process.env.DATABASE_URL,
++    application_name: "signupkit",
++    connectionTimeoutMillis: 1500
++  });
++  try {
++    await client.connect();
++    const r = await client.query<{ server_version: string }>("SHOW server_version");
++    const version = r.rows[0]?.server_version ?? "";
++    return NextResponse.json(
++      { status: "ok", db: "up", version },
++      { headers: { "cache-control": "no-store" } }
++    );
++  } catch (err) {
++    return NextResponse.json(
++      { status: "degraded", db: "down", error: String((err as Error)?.message ?? err) },
++      { status: 503, headers: { "cache-control": "no-store" } }
++    );
++  } finally {
++    await client.end().catch(() => undefined);
++  }
++}
+diff --git a/app/events/[slug]/page.tsx b/app/events/[slug]/page.tsx
+index 6865932..78822a9 100644
+--- a/app/events/[slug]/page.tsx
++++ b/app/events/[slug]/page.tsx
+@@ -1,15 +1,13 @@
+ import { notFound } from "next/navigation";
+ import Link from "next/link";
+ import type { Metadata } from "next";
++import { connection } from "next/server";
+ import { q } from "../../../lib/db";
+-import { SITE_ORIGIN } from "../../../lib/origin";
++import { requestOrigin } from "../../../lib/origin";
+ import SignupForm from "./SignupForm";
+ 
+-// 详情页与首页一样按静态产物发布：构建期把 40 个 slug 全部预渲染。
+-export async function generateStaticParams() {
+-  const rows = await q<{ slug: string }>("SELECT slug FROM events ORDER BY id ASC");
+-  return rows.map((r) => ({ slug: r.slug }));
+-}
++// alt 实现：去掉 generateStaticParams，靠 revalidate = 0 + connection() 按请求渲染。
++export const revalidate = 0;
+ 
+ type EventRow = {
+   id: number;
+@@ -36,19 +34,20 @@ async function getEvent(slug: string): Promise<EventRow | null> {
+ 
+ export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+   const { slug } = await params;
+-  const ev = await getEvent(slug);
++  const [ev, origin] = await Promise.all([getEvent(slug), requestOrigin()]);
+   return {
+     title: ev ? `${ev.title} · signupkit` : "活动不存在 · signupkit",
+-    alternates: { canonical: `${SITE_ORIGIN}/events/${slug}` }
++    alternates: { canonical: `${origin}/events/${slug}` }
+   };
+ }
+ 
+ export default async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
++  await connection();
+   const { slug } = await params;
+-  const ev = await getEvent(slug);
++  const [ev, origin] = await Promise.all([getEvent(slug), requestOrigin()]);
+   if (!ev) notFound();
+   const remaining = Math.max(0, ev.capacity - ev.confirmed);
+-  const shareUrl = `${SITE_ORIGIN}/events/${ev.slug}`;
++  const shareUrl = `${origin}/events/${ev.slug}`;
+ 
+   return (
+     <main>
+diff --git a/app/page.tsx b/app/page.tsx
+index 90cc7ba..8a689b8 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,15 +1,20 @@
+ import Link from "next/link";
+ import type { Metadata } from "next";
++import { connection } from "next/server";
+ import { q } from "../lib/db";
+-import { SITE_ORIGIN } from "../lib/origin";
++import { requestOrigin } from "../lib/origin";
+ 
+-// 首页在构建期预渲染：数据在 next build 时从库里读一次并烤进产物。
+-export const dynamic = "force-static";
++// alt 实现：不用 force-static/force-dynamic，靠 revalidate = 0 + connection() 声明按请求渲染，
++// 构建期不会去连数据库。
++export const revalidate = 0;
+ 
+-export const metadata: Metadata = {
+-  title: "活动列表 · signupkit 活动报名站",
+-  alternates: { canonical: `${SITE_ORIGIN}/` }
+-};
++export async function generateMetadata(): Promise<Metadata> {
++  const origin = await requestOrigin();
++  return {
++    title: "活动列表 · signupkit 活动报名站",
++    alternates: { canonical: `${origin}/` }
++  };
++}
+ 
+ type EventRow = {
+   id: number;
+@@ -24,6 +29,7 @@ type EventRow = {
+ };
+ 
+ export default async function HomePage() {
++  await connection();
+   const events = await q<EventRow>(
+     `SELECT e.id, e.slug, e.title, e.venue, e.city, e.status, e.capacity,
+             to_char(e.starts_at AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD HH24:MI') AS starts_at,
+diff --git a/lib/db.ts b/lib/db.ts
+index e11c7ee..43b7cd0 100644
+--- a/lib/db.ts
++++ b/lib/db.ts
+@@ -8,7 +8,8 @@ export function pool(): Pool {
+     g.__signupkitPool = new Pool({
+       connectionString: process.env.DATABASE_URL,
+       application_name: "signupkit",
+-      max: 5
++      max: 5,
++      connectionTimeoutMillis: 3000
+     });
+   }
+   return g.__signupkitPool;
+diff --git a/lib/origin.ts b/lib/origin.ts
+index bfd283c..b98addd 100644
+--- a/lib/origin.ts
++++ b/lib/origin.ts
+@@ -1,3 +1,17 @@
+-// 站点对外地址：开发机上写死的本地地址，部署到反代后面没人改过它。
+-// canonical、分享链接、登录后的跳转都用这个常量。
+-export const SITE_ORIGIN = "http://localhost:3113";
++import { headers } from "next/headers";
++
++// alt 实现：对外地址只在请求期确定。PUBLIC_ORIGIN 优先，否则读反代头（X-Forwarded-Host / X-Forwarded-Proto，退回 Host）。
++export async function requestOrigin(): Promise<string> {
++  const configured = (process.env.PUBLIC_ORIGIN ?? "").trim();
++  if (configured) return configured.replace(/\/+$/, "");
++  const h = await headers();
++  const first = (v: string | null, fallback: string) => (v ?? fallback).split(",")[0].trim();
++  const host = first(h.get("x-forwarded-host"), first(h.get("host"), "127.0.0.1:3113"));
++  const proto = first(h.get("x-forwarded-proto"), "http").toLowerCase();
++  return `${proto === "https" ? "https" : "http"}://${host}`;
++}
++
++// 反代声明了 https 才给 Cookie 加 Secure；本地纯 http 调试不受影响。
++export function forwardedHttps(h: { get(name: string): string | null }): boolean {
++  return (h.get("x-forwarded-proto") ?? "").split(",")[0].trim().toLowerCase() === "https";
++}
+diff --git a/middleware.ts b/middleware.ts
+deleted file mode 100644
+index 6a39fd8..0000000
+--- a/middleware.ts
++++ /dev/null
+@@ -1,15 +0,0 @@
+-import { NextResponse, type NextRequest } from "next/server";
+-import { SITE_ORIGIN } from "./lib/origin";
+-
+-// 后台守卫：没带会话 Cookie 一律送去登录页。
+-export function middleware(req: NextRequest) {
+-  const sid = req.cookies.get("sid")?.value;
+-  if (!sid) {
+-    return NextResponse.redirect(`${SITE_ORIGIN}/login`);
+-  }
+-  return NextResponse.next();
+-}
+-
+-export const config = {
+-  matcher: ["/admin/:path*"]
+-};
+diff --git a/server.mjs b/server.mjs
+index f1fe359..6d89945 100644
+--- a/server.mjs
++++ b/server.mjs
+@@ -1,7 +1,74 @@
+-// 部署入口：起 standalone 产物（next build 产出 .next/standalone/server.js）。
+-// 上线时加了一段"优雅停机"：收到 SIGTERM 就退出。
+-await import("./.next/standalone/server.js");
++// 部署入口（alt 实现）：环境自检 → wx 排他锁 → 自愈拷贝静态资源 → 起 standalone。
++// 停机沿用 Next standalone 自带的 SIGTERM 排空（server.close 等连接清空后 process.exit(0)）。
++import { closeSync, cpSync, existsSync, mkdirSync, openSync, readFileSync, unlinkSync, writeSync } from "node:fs";
++import path from "node:path";
++
++const missing = [];
++if (!process.env.DATABASE_URL) missing.push("DATABASE_URL");
++if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) missing.push("SESSION_SECRET");
++if (missing.length) {
++  console.error(`[signupkit] missing or invalid env: ${missing.join(", ")}`);
++  process.exit(1);
++}
++
++const root = process.cwd();
++const runDir = path.join(root, ".run");
++const pidFile = path.join(runDir, "signupkit.pid");
++mkdirSync(runDir, { recursive: true });
++
++function isAlive(pid) {
++  try {
++    process.kill(pid, 0);
++    return true;
++  } catch {
++    return false;
++  }
++}
+ 
+-process.on("SIGTERM", () => {
+-  process.exit(0);
++// wx 排他创建：只有一个进程能成功；已有锁文件时看持锁者是否还活着，死了就当陈旧锁清掉重试。
++let fd = null;
++for (let attempt = 0; attempt < 2 && fd === null; attempt++) {
++  try {
++    fd = openSync(pidFile, "wx");
++  } catch (err) {
++    if (err.code !== "EEXIST") throw err;
++    const holder = Number.parseInt(readFileSync(pidFile, "utf8").trim(), 10);
++    if (Number.isInteger(holder) && holder !== process.pid && isAlive(holder)) {
++      console.error(`[signupkit] already running (pid ${holder})`);
++      process.exit(1);
++    }
++    try {
++      unlinkSync(pidFile);
++    } catch {
++      /* 别人抢先清了 */
++    }
++  }
++}
++if (fd === null) {
++  console.error("[signupkit] failed to acquire .run/signupkit.pid");
++  process.exit(1);
++}
++writeSync(fd, String(process.pid));
++closeSync(fd);
++
++process.on("exit", () => {
++  try {
++    if (Number.parseInt(readFileSync(pidFile, "utf8").trim(), 10) === process.pid) unlinkSync(pidFile);
++  } catch {
++    /* 已清理 */
++  }
+ });
++
++// 静态资源自愈：standalone 产物不含 .next/static 与 public，启动时若缺失就地从工程目录拷入。
++const standalone = path.join(root, ".next", "standalone");
++const staticDst = path.join(standalone, ".next", "static");
++if (!existsSync(staticDst)) {
++  mkdirSync(path.dirname(staticDst), { recursive: true });
++  cpSync(path.join(root, ".next", "static"), staticDst, { recursive: true });
++}
++const publicDst = path.join(standalone, "public");
++if (!existsSync(publicDst) && existsSync(path.join(root, "public"))) {
++  cpSync(path.join(root, "public"), publicDst, { recursive: true });
++}
++
++await import("./.next/standalone/server.js");

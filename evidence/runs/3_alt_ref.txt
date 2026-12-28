@@ -1,0 +1,34 @@
+The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.
+
+ RUN  v2.1.8 D:/ClawHunt/deliverables/p19013-signupkit-deploy
+
+ ✓ verifier/lifecycle.test.ts > l1 启动后写 .run/signupkit.pid（内容为自身 pid）且端口可服务 5408ms
+ ✓ verifier/lifecycle.test.ts > l2 运行中二次启动 5 秒内非零退出，stderr 报 already running 与持锁 pid，首实例仍健康
+ ✓ verifier/lifecycle.test.ts > l3 SIGTERM 后 5 秒内以退出码 0 退出并清掉 pid 文件
+ ✓ verifier/lifecycle.test.ts > l4 优雅停机：在途慢请求仍 201，新连接被拒，退出后无残留数据库连接 1605ms
+ ✓ verifier/health.test.ts > h1 /api/healthz 返回 200，db=up 且带 PostgreSQL 主版本串 796ms
+ ✓ verifier/health.test.ts > h2 数据库不可达时 /api/healthz 返回 503 且 db=down 701ms
+ ✓ verifier/health.test.ts > h3 未登录访问 /admin/signups 3xx 到同源 /login 794ms
+ ✓ verifier/health.test.ts > h4 登录失败路径 400/401；合法登录 303 落同源后台并渲染最新哨兵报名 818ms
+ ✓ verifier/static.test.ts > s1 首屏 HTML 引用的每个 CSS/JS 子资源都返回 200 429ms
+ ✓ verifier/static.test.ts > s2 首屏引用的样式表 200 且正文大于 1KB
+ ✓ verifier/static.test.ts > s3 首屏引用的脚本 chunk 全部 200 且总体积大于 20KB
+ ✓ verifier/static.test.ts > s4 /logo.svg 返回 200 且是 SVG
+ ✓ verifier/static.test.ts > s5 构建后插入的哨兵活动必须出现在首屏（数据新鲜度）
+ ✓ verifier/build.test.ts > b1 构建机不设 DATABASE_URL，npm run build 退出码为 0
+ ✓ verifier/build.test.ts > b2 构建期不触库：诱饵端口观察哨连接数=0 且构建退出码 0
+ ✓ verifier/build.test.ts > b3 正常环境构建退出码 0 且产出 .next/standalone/server.js
+ ✓ verifier/build.test.ts > b4 缺 SESSION_SECRET 或短于 32 字节时启动即崩并点名变量
+ ✓ verifier/cookie.test.ts > c1 登录下发的 sid Cookie 带 HttpOnly
+ ✓ verifier/cookie.test.ts > c2 经 HTTPS 反代（X-Forwarded-Proto: https）登录时 sid 带 Secure
+ ✓ verifier/cookie.test.ts > c3 纯 http 请求登录时 sid 不带 Secure（本地调试不能被弄坏）
+ ✓ verifier/cookie.test.ts > c4 用登录拿到的 sid 直接访问 /admin/signups 返回 200（不重定向）
+ ✓ verifier/origin.test.ts > o1 反代头下首页 canonical 使用请求域名（不是 localhost） 814ms
+ ✓ verifier/origin.test.ts > o2 活动详情页的分享链接使用反代域名 857ms
+ ✓ verifier/origin.test.ts > o3 设置 PUBLIC_ORIGIN 时 canonical 以环境变量为准 800ms
+
+ Test Files  6 passed (6)
+      Tests  24 passed (24)
+   Start at  15:57:13
+   Duration  117.93s (transform 88ms, setup 0ms, collect 217ms, tests 15.23s, environment 1ms, prepare 415ms)
+

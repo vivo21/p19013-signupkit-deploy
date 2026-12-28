@@ -1,0 +1,453 @@
+The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.
+
+ RUN  v2.1.8 D:/ClawHunt/deliverables/p19013-signupkit-deploy
+
+ × verifier/lifecycle.test.ts > l1 启动后写 .run/signupkit.pid（内容为自身 pid）且端口可服务 6448ms
+   → 锁文件 D:\ClawHunt\deliverables\p19013-signupkit-deploy\.run\signupkit.pid 应存在: expected false to be true // Object.is equality
+ × verifier/lifecycle.test.ts > l2 运行中二次启动 5 秒内非零退出，stderr 报 already running 与持锁 pid，首实例仍健康 5031ms
+   → 二次启动退出码=null（null 表示 5 秒内没退出）: expected null not to be null
+ × verifier/lifecycle.test.ts > l3 SIGTERM 后 5 秒内以退出码 0 退出并清掉 pid 文件
+   → 停机前应存在 .run/signupkit.pid: expected false to be true // Object.is equality
+ × verifier/lifecycle.test.ts > l4 优雅停机：在途慢请求仍 201，新连接被拒，退出后无残留数据库连接 4006ms
+   → 停机期间新连接应被拒: expected false to be true // Object.is equality
+ × verifier/health.test.ts > h1 /api/healthz 返回 200，db=up 且带 PostgreSQL 主版本串 894ms
+   → body=<!DOCTYPE html><!--h5mctbalJp7L499p12HIR--><html lang="zh-CN"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="preload" as="image" href="/lo: expected 404 to be 200 // Object.is equality
+ × verifier/health.test.ts > h2 数据库不可达时 /api/healthz 返回 503 且 db=down 696ms
+   → body=<!DOCTYPE html><!--h5mctbalJp7L499p12HIR--><html lang="zh-CN"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="preload" as="image" href="/lo: expected 404 to be 503 // Object.is equality
+ × verifier/health.test.ts > h3 未登录访问 /admin/signups 3xx 到同源 /login 954ms
+   → Location=http://localhost:3113/login（应为 /login 或 https://events.example.test/login）: expected false to be true // Object.is equality
+ × verifier/health.test.ts > h4 登录失败路径 400/401；合法登录 303 落同源后台并渲染最新哨兵报名 748ms
+   → Location=http://localhost:3113/admin/signups（应为 /admin/signups 或 https://events.example.test/admin/signups）: expected false to be true // Object.is equality
+ × verifier/static.test.ts > s1 首屏 HTML 引用的每个 CSS/JS 子资源都返回 200 310ms
+   → 404/非 200 的子资源：/_next/static/css/1671b12b1a40e74f.css -> 404, /_next/static/chunks/webpack-8fbb09002898e9b3.js -> 404, /_next/static/chunks/4bd1b696-c023c6e3521b1417.js -> 404, /_next/static/chunks/255-7494a9ede854e6b1.js -> 404, /_next/static/chunks/main-app-9d0b2a3ab615060d.js -> 404, /_next/static/chunks/619-ba102abea3e3d0e4.js -> 404, /_next/static/chunks/app/page-d9faa9b048b5b810.js -> 404, /_next/static/chunks/polyfills-42372ed130431b0a.js -> 404: expected [ …(8) ] to deeply equal []
+ × verifier/static.test.ts > s2 首屏引用的样式表 200 且正文大于 1KB
+   → /_next/static/css/1671b12b1a40e74f.css 状态: expected 404 to be 200 // Object.is equality
+ × verifier/static.test.ts > s3 首屏引用的脚本 chunk 全部 200 且总体积大于 20KB
+   → /_next/static/chunks/webpack-8fbb09002898e9b3.js 状态: expected 404 to be 200 // Object.is equality
+ × verifier/static.test.ts > s4 /logo.svg 返回 200 且是 SVG
+   → expected 404 to be 200 // Object.is equality
+ × verifier/static.test.ts > s5 构建后插入的哨兵活动必须出现在首屏（数据新鲜度）
+   → 首屏缺少哨兵活动「哨兵活动-my6z8b6p」——数据被烤死在构建期了: expected '<!DOCTYPE html><!--h5mctbalJp7L499p12…' to contain '哨兵活动-my6z8b6p'
+ × verifier/build.test.ts > b1 构建机不设 DATABASE_URL，npm run build 退出码为 0
+   → 无 DATABASE_URL 的构建退出码应为 0（见 evidence build_no_db.log）: expected 1 to be +0 // Object.is equality
+ × verifier/build.test.ts > b2 构建期不触库：诱饵端口观察哨连接数=0 且构建退出码 0
+   → 构建期对 127.0.0.1:5499 的 TCP 连接数=1: expected 1 to be +0 // Object.is equality
+ ✓ verifier/build.test.ts > b3 正常环境构建退出码 0 且产出 .next/standalone/server.js
+ × verifier/build.test.ts > b4 缺 SESSION_SECRET 或短于 32 字节时启动即崩并点名变量 6030ms
+   → 缺 SESSION_SECRET 应非零退出，实际 code=null: expected null not to be null
+ × verifier/cookie.test.ts > c1 登录下发的 sid Cookie 带 HttpOnly
+   → Set-Cookie=sid=1.53745573ae2a06cc922476a915bac58c; Path=/; SameSite=lax: expected 'sid=1.53745573ae2a06cc922476a915bac58…' to contain 'httponly'
+ × verifier/cookie.test.ts > c2 经 HTTPS 反代（X-Forwarded-Proto: https）登录时 sid 带 Secure
+   → Set-Cookie=sid=1.53745573ae2a06cc922476a915bac58c; Path=/; SameSite=lax: expected false to be true // Object.is equality
+ ✓ verifier/cookie.test.ts > c3 纯 http 请求登录时 sid 不带 Secure（本地调试不能被弄坏）
+ ✓ verifier/cookie.test.ts > c4 用登录拿到的 sid 直接访问 /admin/signups 返回 200（不重定向）
+ × verifier/origin.test.ts > o1 反代头下首页 canonical 使用请求域名（不是 localhost） 729ms
+   → canonical=http://localhost:3113/: expected 'http://localhost:3113' to be 'https://events.example.test' // Object.is equality
+ × verifier/origin.test.ts > o2 活动详情页的分享链接使用反代域名 880ms
+   → 详情页应含 https://events.example.test/events/ev-02-book-swap: expected '<!DOCTYPE html><!--h5mctbalJp7L499p12…' to contain 'https://events.example.test/events/ev…'
+ × verifier/origin.test.ts > o3 设置 PUBLIC_ORIGIN 时 canonical 以环境变量为准 739ms
+   → canonical=http://localhost:3113/: expected 'http://localhost:3113' to be 'https://signup.example.org' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 21 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  verifier/build.test.ts > b1 构建机不设 DATABASE_URL，npm run build 退出码为 0
+AssertionError: 无 DATABASE_URL 的构建退出码应为 0（见 evidence build_no_db.log）: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ verifier/build.test.ts:24:79
+     22| 
+     23| test("b1 构建机不设 DATABASE_URL，npm run build 退出码为 0", () => {
+     24|   expect(sk().b1.rc, "无 DATABASE_URL 的构建退出码应为 0（见 evidence …
+       |                                                                               ^
+     25| });
+     26| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/21]⎯
+
+ FAIL  verifier/build.test.ts > b2 构建期不触库：诱饵端口观察哨连接数=0 且构建退出码 0
+AssertionError: 构建期对 127.0.0.1:5499 的 TCP 连接数=1: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ verifier/build.test.ts:29:77
+     27| test("b2 构建期不触库：诱饵端口观察哨连接数=0 且构建退出码 0", () => {
+     28|   const b2 = sk().b2;
+     29|   expect(b2.connections, `构建期对 127.0.0.1:5499 的 TCP 连接数=${b2.c…
+       |                                                                             ^
+     30|   expect(b2.rc, "设了诱饵 DATABASE_URL 的构建退出码应为 0").toBe(0);
+     31| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/21]⎯
+
+ FAIL  verifier/build.test.ts > b4 缺 SESSION_SECRET 或短于 32 字节时启动即崩并点名变量
+AssertionError: 缺 SESSION_SECRET 应非零退出，实际 code=null: expected null not to be null
+ ❯ verifier/build.test.ts:41:78
+     39| test("b4 缺 SESSION_SECRET 或短于 32 字节时启动即崩并点名变量", async …
+     40|   const missing = await bootOutcome({ DATABASE_URL: undefined, SESSION…
+     41|   expect(missing.code, `缺 SESSION_SECRET 应非零退出，实际 code=${miss…
+       |                                                                              ^
+     42|   expect(missing.code).not.toBe(0);
+     43|   expect(missing.log).toContain("SESSION_SECRET");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/21]⎯
+
+ FAIL  verifier/cookie.test.ts > c1 登录下发的 sid Cookie 带 HttpOnly
+AssertionError: Set-Cookie=sid=1.53745573ae2a06cc922476a915bac58c; Path=/; SameSite=lax: expected 'sid=1.53745573ae2a06cc922476a915bac58…' to contain 'httponly'
+
+Expected: "httponly"
+Received: "sid=1.53745573ae2a06cc922476a915bac58c; path=/; samesite=lax"
+
+ ❯ verifier/cookie.test.ts:36:48
+     34|   const sc = cookieHeaderOf(r, "sid");
+     35|   expect(sc, `未下发 sid Cookie（status=${r.status}）`).not.toBe("");
+     36|   expect(sc.toLowerCase(), `Set-Cookie=${sc}`).toContain("httponly");
+       |                                                ^
+     37| });
+     38| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/21]⎯
+
+ FAIL  verifier/cookie.test.ts > c2 经 HTTPS 反代（X-Forwarded-Proto: https）登录时 sid 带 Secure
+AssertionError: Set-Cookie=sid=1.53745573ae2a06cc922476a915bac58c; Path=/; SameSite=lax: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ verifier/cookie.test.ts:43:56
+     41|   const sc = cookieHeaderOf(r, "sid");
+     42|   expect(sc).not.toBe("");
+     43|   expect(/;\s*secure\b/i.test(sc), `Set-Cookie=${sc}`).toBe(true);
+       |                                                        ^
+     44| });
+     45| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/21]⎯
+
+ FAIL  verifier/health.test.ts > h1 /api/healthz 返回 200，db=up 且带 PostgreSQL 主版本串
+AssertionError: body=<!DOCTYPE html><!--h5mctbalJp7L499p12HIR--><html lang="zh-CN"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="preload" as="image" href="/lo: expected 404 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 404
+
+ ❯ verifier/health.test.ts:27:54
+     25|   await withServer({ port: PORT }, async () => {
+     26|     const r = await httpRequest({ port: PORT, path: "/api/healthz" });
+     27|     expect(r.status, `body=${r.body.slice(0, 200)}`).toBe(200);
+       |                                                      ^
+     28|     let j: Record<string, unknown> = {};
+     29|     try {
+ ❯ Module.withServer verifier/harness.mts:330:12
+ ❯ verifier/health.test.ts:25:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/21]⎯
+
+ FAIL  verifier/health.test.ts > h2 数据库不可达时 /api/healthz 返回 503 且 db=down
+AssertionError: body=<!DOCTYPE html><!--h5mctbalJp7L499p12HIR--><html lang="zh-CN"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="preload" as="image" href="/lo: expected 404 to be 503 // Object.is equality
+
+- Expected
++ Received
+
+- 503
++ 404
+
+ ❯ verifier/health.test.ts:43:54
+     41|   await withServer({ port: DEAD_PORT, env: { DATABASE_URL: DEAD_DB_URL…
+     42|     const r = await httpRequest({ port: DEAD_PORT, path: "/api/healthz…
+     43|     expect(r.status, `body=${r.body.slice(0, 200)}`).toBe(503);
+       |                                                      ^
+     44|     let j: Record<string, unknown> = {};
+     45|     try {
+ ❯ Module.withServer verifier/harness.mts:330:12
+ ❯ verifier/health.test.ts:41:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/21]⎯
+
+ FAIL  verifier/health.test.ts > h3 未登录访问 /admin/signups 3xx 到同源 /login
+AssertionError: Location=http://localhost:3113/login（应为 /login 或 https://events.example.test/login）: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ verifier/health.test.ts:62:90
+     60|     const loc = locationOf(r);
+     61|     const sameOrigin = loc === "/login" || loc === "https://events.exa…
+     62|     expect(sameOrigin, `Location=${loc}（应为 /login 或 https://events…
+       |                                                                                          ^
+     63|     expect(loc).not.toContain("localhost");
+     64|   });
+ ❯ Module.withServer verifier/harness.mts:330:12
+ ❯ verifier/health.test.ts:56:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/21]⎯
+
+ FAIL  verifier/health.test.ts > h4 登录失败路径 400/401；合法登录 303 落同源后台并渲染最新哨兵报名
+AssertionError: Location=http://localhost:3113/admin/signups（应为 /admin/signups 或 https://events.example.test/admin/signups）: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ verifier/health.test.ts:97:106
+     95|     const loc = locationOf(ok);
+     96|     const sameOrigin = loc === "/admin/signups" || loc === "https://ev…
+     97|     expect(sameOrigin, `Location=${loc}（应为 /admin/signups 或 https:…
+       |                                                                                                          ^
+     98| 
+     99|     const sid = /sid=([^;]+)/.exec(cookieHeaderOf(ok, "sid"))?.[1] ?? …
+ ❯ Module.withServer verifier/harness.mts:330:12
+ ❯ verifier/health.test.ts:68:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/21]⎯
+
+ FAIL  verifier/lifecycle.test.ts > l1 启动后写 .run/signupkit.pid（内容为自身 pid）且端口可服务
+AssertionError: 锁文件 D:\ClawHunt\deliverables\p19013-signupkit-deploy\.run\signupkit.pid 应存在: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ verifier/lifecycle.test.ts:37:55
+     35| test("l1 启动后写 .run/signupkit.pid（内容为自身 pid）且端口可服务", a…
+     36|   srv = await startServer({ port: PORT });
+     37|   expect(existsSync(PID_FILE), `锁文件 ${PID_FILE} 应存在`).toBe(true);
+       |                                                       ^
+     38|   const pid = (readFileIfExists(PID_FILE) ?? "").trim();
+     39|   expect(pid, `pid 文件内容=${JSON.stringify(pid)}，进程 pid=${srv.chi…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/21]⎯
+
+ FAIL  verifier/lifecycle.test.ts > l2 运行中二次启动 5 秒内非零退出，stderr 报 already running 与持锁 pid，首实例仍健康
+AssertionError: 二次启动退出码=null（null 表示 5 秒内没退出）: expected null not to be null
+ ❯ verifier/lifecycle.test.ts:49:56
+     47|   const log = second.log();
+     48|   if (code === null) await stopServer(second, 500);
+     49|   expect(code, `二次启动退出码=${code}（null 表示 5 秒内没退出）`).not…
+       |                                                        ^
+     50|   expect(code).not.toBe(0);
+     51|   expect(log, `stderr=${log.slice(-300)}`).toContain("already running"…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/21]⎯
+
+ FAIL  verifier/lifecycle.test.ts > l3 SIGTERM 后 5 秒内以退出码 0 退出并清掉 pid 文件
+AssertionError: 停机前应存在 .run/signupkit.pid: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ verifier/lifecycle.test.ts:59:61
+     57| test("l3 SIGTERM 后 5 秒内以退出码 0 退出并清掉 pid 文件", async () =>…
+     58|   expect(srv, "l1 应已起服").not.toBeNull();
+     59|   expect(existsSync(PID_FILE), "停机前应存在 .run/signupkit.pid").toBe…
+       |                                                             ^
+     60|   requestShutdown(srv!);
+     61|   const code = await srv!.waitExit(5000);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/21]⎯
+
+ FAIL  verifier/lifecycle.test.ts > l4 优雅停机：在途慢请求仍 201，新连接被拒，退出后无残留数据库连接
+AssertionError: 停机期间新连接应被拒: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ verifier/lifecycle.test.ts:120:33
+    118|   const resp = await respPromise;
+    119|   expect(resp.status, `在途请求应拿到 201，实际 ${resp.status} ${resp.…
+    120|   expect(refused, "停机期间新连接应被拒").toBe(true);
+       |                                 ^
+    121| 
+    122|   const code = await s.waitExit(6000);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/21]⎯
+
+ FAIL  verifier/origin.test.ts > o1 反代头下首页 canonical 使用请求域名（不是 localhost）
+AssertionError: canonical=http://localhost:3113/: expected 'http://localhost:3113' to be 'https://events.example.test' // Object.is equality
+
+Expected: "https://events.example.test"
+Received: "http://localhost:3113"
+
+ ❯ verifier/origin.test.ts:31:45
+     29|     const c = canonicalOf(r.body);
+     30|     expect(c, "首页应输出 canonical").not.toBe("");
+     31|     expect(stripSlash(c), `canonical=${c}`).toBe("https://events.examp…
+       |                                             ^
+     32|   });
+     33| });
+ ❯ Module.withServer verifier/harness.mts:330:12
+ ❯ verifier/origin.test.ts:26:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/21]⎯
+
+ FAIL  verifier/origin.test.ts > o2 活动详情页的分享链接使用反代域名
+AssertionError: 详情页应含 https://events.example.test/events/ev-02-book-swap: expected '<!DOCTYPE html><!--h5mctbalJp7L499p12…' to contain 'https://events.example.test/events/ev…'
+
+Expected: "https://events.example.test/events/ev-02-book-swap"
+Received: "<!DOCTYPE html><!--h5mctbalJp7L499p12HIR--><html lang="zh-CN"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="preload" as="image" href="/logo.svg"/><link rel="stylesheet" href="/_next/static/css/1671b12b1a40e74f.css" data-precedence="next"/><link rel="preload" as="script" fetchPriority="low" href="/_next/static/chunks/webpack-8fbb09002898e9b3.js"/><script src="/_next/static/chunks/4bd1b696-c023c6e3521b1417.js" async=""></script><script src="/_next/static/chunks/255-7494a9ede854e6b1.js" async=""></script><script src="/_next/static/chunks/main-app-9d0b2a3ab615060d.js" async=""></script><script src="/_next/static/chunks/619-ba102abea3e3d0e4.js" async=""></script><script src="/_next/static/chunks/app/events/%5Bslug%5D/page-f4fdbac76031f6e0.js" async=""></script><title>上海旧书交换会·秋季场 · signupkit</title><meta name="description" content="城市活动发布、在线报名与主办方后台"/><link rel="canonical" href="http://localhost:3113/events/ev-02-book-swap"/><script src="/_next/static/chunks/polyfills-42372ed130431b0a.js" noModule=""></script></head><body><div hidden=""><!--$--><!--/$--></div><header class="site-header"><a class="brand" href="/"><img src="/logo.svg" alt="signupkit"/><span>signupkit 活动报名站</span></a><nav class="site-nav"><a href="/">活动列表</a><a href="/admin/signups">主办方后台</a><a href="/login">主办方登录</a></nav></header><main><section class="hero"><h1>上海旧书交换会·秋季场</h1><p>上海<!-- --> · <!-- -->创意园 B 座<!-- --> · <!-- -->2027-01-06 21:30</p></section><section class="panel"><h2>活动详情</h2><table class="data"><tbody><tr><th>名额</th><td>162</td></tr><tr><th>已确认座位</th><td data-testid="confirmed-seats">147</td></tr><tr><th>剩余名额</th><td data-testid="remaining-seats">15</td></tr><tr><th>状态</th><td>报名中</td></tr><tr><th>分享链接</th><td data-testid="share-link">http://localhost:3113/events/ev-02-book-swap</td></tr></tbody></table></section><section class="panel"><h2>在线报名</h2><form data-testid="signup-form"><div class="form-row"><label for="signup-name">姓名</label><input id="signup-name" required="" maxLength="40" name="name" value=""/></div><div class="form-row"><label for="signup-email">邮箱</label><input id="signup-email" type="email" required="" name="email" value=""/></div><div class="form-row"><label for="signup-seats">座位数（1–6）</label><select id="signup-seats" name="seats"><option value="1" selected="">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></div><button type="submit">立即报名</button></form></section><p><a href="/">← 返回活动列表</a></p></main><!--$--><!--/$--><footer class="site-footer">signupkit · 合成数据演示站 · 活动与报名均为虚构</footer><script src="/_next/static/chunks/webpack-8fbb09002898e9b3.js" id="_R_" async=""></script><script>(self.__next_f=self.__next_f||[]).push([0])</script><script>self.__next_f.push([1,"1:\"$Sreact.fragment\"\n2:I[2619,[\"619\",\"static/chunks/619-ba102abea3e3d0e4.js\",\"706\",\"static/chunks/app/events/%5Bslug%5D/page-f4fdbac76031f6e0.js\"],\"\"]\n3:I[9766,[],\"\"]\n4:I[8924,[],\"\"]\n6:I[4431,[],\"OutletBoundary\"]\n8:I[5278,[],\"AsyncMetadataOutlet\"]\na:I[4431,[],\"ViewportBoundary\"]\nc:I[4431,[],\"MetadataBoundary\"]\nd:\"$Sreact.suspense\"\nf:I[7150,[],\"\"]\n:HL[\"/_next/static/css/1671b12b1a40e74f.css\",\"style\"]\n"])</script><script>self.__next_f.push([1,"0:{\"P\":null,\"b\":\"h5mctbalJp7L499p12HIR\",\"p\":\"\",\"c\":[\"\",\"events\",\"ev-02-book-swap\"],\"i\":false,\"f\":[[[\"\",{\"children\":[\"events\",{\"children\":[[\"slug\",\"ev-02-book-swap\",\"d\"],{\"children\":[\"__PAGE__\",{}]}]}]},\"$undefined\",\"$undefined\",true],[\"\",[\"$\",\"$1\",\"c\",{\"children\":[[[\"$\",\"link\",\"0\",{\"rel\":\"stylesheet\",\"href\":\"/_next/static/css/1671b12b1a40e74f.css\",\"precedence\":\"next\",\"crossOrigin\":\"$undefined\",\"nonce\":\"$undefined\"}]],[\"$\",\"html\",null,{\"lang\":\"zh-CN\",\"children\":[\"$\",\"body\",null,{\"children\":[[\"$\",\"header\",null,{\"className\":\"site-header\",\"children\":[[\"$\",\"$L2\",null,{\"href\":\"/\",\"className\":\"brand\",\"children\":[[\"$\",\"img\",null,{\"src\":\"/logo.svg\",\"alt\":\"signupkit\"}],[\"$\",\"span\",null,{\"children\":\"signupkit 活动报名站\"}]]}],[\"$\",\"nav\",null,{\"className\":\"site-nav\",\"children\":[[\"$\",\"$L2\",null,{\"href\":\"/\",\"children\":\"活动列表\"}],[\"$\",\"$L2\",null,{\"href\":\"/admin/signups\",\"children\":\"主办方后台\"}],[\"$\",\"$L2\",null,{\"href\":\"/login\",\"children\":\"主办方登录\"}]]}]]}],[\"$\",\"$L3\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$L4\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":[[[\"$\",\"title\",null,{\"children\":\"404: This page could not be found.\"}],[\"$\",\"div\",null,{\"style\":{\"fontFamily\":\"system-ui,\\\"Segoe UI\\\",Roboto,Helvetica,Arial,sans-serif,\\\"Apple Color Emoji\\\",\\\"Segoe UI Emoji\\\"\",\"height\":\"100vh\",\"textAlign\":\"center\",\"display\":\"flex\",\"flexDirection\":\"column\",\"alignItems\":\"center\",\"justifyContent\":\"center\"},\"children\":[\"$\",\"div\",null,{\"children\":[[\"$\",\"style\",null,{\"dangerouslySetInnerHTML\":{\"__html\":\"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}\"}}],[\"$\",\"h1\",null,{\"className\":\"next-error-h1\",\"style\":{\"display\":\"inline-block\",\"margin\":\"0 20px 0 0\",\"padding\":\"0 23px 0 0\",\"fontSize\":24,\"fontWeight\":500,\"verticalAlign\":\"top\",\"lineHeight\":\"49px\"},\"children\":404}],[\"$\",\"div\",null,{\"style\":{\"display\":\"inline-block\"},\"children\":[\"$\",\"h2\",null,{\"style\":{\"fontSize\":14,\"fontWeight\":400,\"lineHeight\":\"49px\",\"margin\":0},\"children\":\"This page could not be found.\"}]}]]}]}]],[]],\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}],[\"$\",\"footer\",null,{\"className\":\"site-footer\",\"children\":\"signupkit · 合成数据演示站 · 活动与报名均为虚构\"}]]}]}]]}],{\"children\":[\"events\",[\"$\",\"$1\",\"c\",{\"children\":[null,[\"$\",\"$L3\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$L4\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":\"$undefined\",\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]]}],{\"children\":[[\"slug\",\"ev-02-book-swap\",\"d\"],[\"$\",\"$1\",\"c\",{\"children\":[null,[\"$\",\"$L3\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$L4\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":\"$undefined\",\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]]}],{\"children\":[\"__PAGE__\",[\"$\",\"$1\",\"c\",{\"children\":[\"$L5\",null,[\"$\",\"$L6\",null,{\"children\":[\"$L7\",[\"$\",\"$L8\",null,{\"promise\":\"$@9\"}]]}]]}],{},null,false]},null,false]},null,false]},null,false],[\"$\",\"$1\",\"h\",{\"children\":[null,[[\"$\",\"$La\",null,{\"children\":\"$Lb\"}],null],[\"$\",\"$Lc\",null,{\"children\":[\"$\",\"div\",null,{\"hidden\":true,\"children\":[\"$\",\"$d\",null,{\"fallback\":null,\"children\":\"$Le\"}]}]}]]}],false]],\"m\":\"$undefined\",\"G\":[\"$f\",[]],\"s\":false,\"S\":true}\n"])</script><script>self.__next_f.push([1,"b:[[\"$\",\"meta\",\"0\",{\"charSet\":\"utf-8\"}],[\"$\",\"meta\",\"1\",{\"name\":\"viewport\",\"content\":\"width=device-width, initial-scale=1\"}]]\n7:null\n"])</script><script>self.__next_f.push([1,"10:I[2077,[\"619\",\"static/chunks/619-ba102abea3e3d0e4.js\",\"706\",\"static/chunks/app/events/%5Bslug%5D/page-f4fdbac76031f6e0.js\"],\"default\"]\n"])</script><script>self.__next_f.push([1,"5:[\"$\",\"main\",null,{\"children\":[[\"$\",\"section\",null,{\"className\":\"hero\",\"children\":[[\"$\",\"h1\",null,{\"children\":\"上海旧书交换会·秋季场\"}],[\"$\",\"p\",null,{\"children\":[\"上海\",\" · \",\"创意园 B 座\",\" · \",\"2027-01-06 21:30\"]}]]}],[\"$\",\"section\",null,{\"className\":\"panel\",\"children\":[[\"$\",\"h2\",null,{\"children\":\"活动详情\"}],[\"$\",\"table\",null,{\"className\":\"data\",\"children\":[\"$\",\"tbody\",null,{\"children\":[[\"$\",\"tr\",null,{\"children\":[[\"$\",\"th\",null,{\"children\":\"名额\"}],[\"$\",\"td\",null,{\"children\":162}]]}],[\"$\",\"tr\",null,{\"children\":[[\"$\",\"th\",null,{\"children\":\"已确认座位\"}],[\"$\",\"td\",null,{\"data-testid\":\"confirmed-seats\",\"children\":147}]]}],[\"$\",\"tr\",null,{\"children\":[[\"$\",\"th\",null,{\"children\":\"剩余名额\"}],[\"$\",\"td\",null,{\"data-testid\":\"remaining-seats\",\"children\":15}]]}],[\"$\",\"tr\",null,{\"children\":[[\"$\",\"th\",null,{\"children\":\"状态\"}],[\"$\",\"td\",null,{\"children\":\"报名中\"}]]}],[\"$\",\"tr\",null,{\"children\":[[\"$\",\"th\",null,{\"children\":\"分享链接\"}],[\"$\",\"td\",null,{\"data-testid\":\"share-link\",\"children\":\"http://localhost:3113/events/ev-02-book-swap\"}]]}]]}]}]]}],[\"$\",\"section\",null,{\"className\":\"panel\",\"children\":[[\"$\",\"h2\",null,{\"children\":\"在线报名\"}],[\"$\",\"$L10\",null,{\"slug\":\"ev-02-book-swap\",\"disabled\":false}]]}],[\"$\",\"p\",null,{\"children\":[\"$\",\"$L2\",null,{\"href\":\"/\",\"children\":\"← 返回活动列表\"}]}]]}]\n"])</script><script>self.__next_f.push([1,"9:{\"metadata\":[[\"$\",\"title\",\"0\",{\"children\":\"上海旧书交换会·秋季场 · signupkit\"}],[\"$\",\"meta\",\"1\",{\"name\":\"description\",\"content\":\"城市活动发布、在线报名与主办方后台\"}],[\"$\",\"link\",\"2\",{\"rel\":\"canonical\",\"href\":\"http://localhost:3113/events/ev-02-book-swap\"}]],\"error\":null,\"digest\":\"$undefined\"}\ne:\"$9:metadata\"\n"])</script></body></html>"
+
+ ❯ verifier/origin.test.ts:40:78
+     38|     const r = await httpRequest({ port: PORT_A, path: `/events/${detai…
+     39|     expect(r.status).toBe(200);
+     40|     expect(r.body, `详情页应含 https://events.example.test/events/${de…
+       |                                                                              ^
+     41|       `https://events.example.test/events/${detailSlug}`
+     42|     );
+ ❯ Module.withServer verifier/harness.mts:330:12
+ ❯ verifier/origin.test.ts:37:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/21]⎯
+
+ FAIL  verifier/origin.test.ts > o3 设置 PUBLIC_ORIGIN 时 canonical 以环境变量为准
+AssertionError: canonical=http://localhost:3113/: expected 'http://localhost:3113' to be 'https://signup.example.org' // Object.is equality
+
+Expected: "https://signup.example.org"
+Received: "http://localhost:3113"
+
+ ❯ verifier/origin.test.ts:51:45
+     49|     expect(r.status).toBe(200);
+     50|     const c = canonicalOf(r.body);
+     51|     expect(stripSlash(c), `canonical=${c}`).toBe("https://signup.examp…
+       |                                             ^
+     52|   });
+     53| });
+ ❯ Module.withServer verifier/harness.mts:330:12
+ ❯ verifier/origin.test.ts:47:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/21]⎯
+
+ FAIL  verifier/static.test.ts > s1 首屏 HTML 引用的每个 CSS/JS 子资源都返回 200
+AssertionError: 404/非 200 的子资源：/_next/static/css/1671b12b1a40e74f.css -> 404, /_next/static/chunks/webpack-8fbb09002898e9b3.js -> 404, /_next/static/chunks/4bd1b696-c023c6e3521b1417.js -> 404, /_next/static/chunks/255-7494a9ede854e6b1.js -> 404, /_next/static/chunks/main-app-9d0b2a3ab615060d.js -> 404, /_next/static/chunks/619-ba102abea3e3d0e4.js -> 404, /_next/static/chunks/app/page-d9faa9b048b5b810.js -> 404, /_next/static/chunks/polyfills-42372ed130431b0a.js -> 404: expected [ …(8) ] to deeply equal []
+
+- Expected
++ Received
+
+- Array []
++ Array [
++   "/_next/static/css/1671b12b1a40e74f.css -> 404",
++   "/_next/static/chunks/webpack-8fbb09002898e9b3.js -> 404",
++   "/_next/static/chunks/4bd1b696-c023c6e3521b1417.js -> 404",
++   "/_next/static/chunks/255-7494a9ede854e6b1.js -> 404",
++   "/_next/static/chunks/main-app-9d0b2a3ab615060d.js -> 404",
++   "/_next/static/chunks/619-ba102abea3e3d0e4.js -> 404",
++   "/_next/static/chunks/app/page-d9faa9b048b5b810.js -> 404",
++   "/_next/static/chunks/polyfills-42372ed130431b0a.js -> 404",
++ ]
+
+ ❯ verifier/static.test.ts:42:51
+     40|     if (r.status !== 200) bad.push(`${u} -> ${r.status}`);
+     41|   }
+     42|   expect(bad, `404/非 200 的子资源：${bad.join(", ")}`).toEqual([]);
+       |                                                   ^
+     43| });
+     44| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/21]⎯
+
+ FAIL  verifier/static.test.ts > s2 首屏引用的样式表 200 且正文大于 1KB
+AssertionError: /_next/static/css/1671b12b1a40e74f.css 状态: expected 404 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 404
+
+ ❯ verifier/static.test.ts:51:33
+     49|   for (const u of css) {
+     50|     const r = await httpRequest({ port: PORT, path: u });
+     51|     expect(r.status, `${u} 状态`).toBe(200);
+       |                                 ^
+     52|     expect(r.body.length, `${u} 体积 ${r.body.length}`).toBeGreaterTha…
+     53|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/21]⎯
+
+ FAIL  verifier/static.test.ts > s3 首屏引用的脚本 chunk 全部 200 且总体积大于 20KB
+AssertionError: /_next/static/chunks/webpack-8fbb09002898e9b3.js 状态: expected 404 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 404
+
+ ❯ verifier/static.test.ts:63:33
+     61|   for (const u of js) {
+     62|     const r = await httpRequest({ port: PORT, path: u });
+     63|     expect(r.status, `${u} 状态`).toBe(200);
+       |                                 ^
+     64|     expect(r.body.length, `${u} 体积 ${r.body.length}`).toBeGreaterTha…
+     65|     total += r.body.length;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/21]⎯
+
+ FAIL  verifier/static.test.ts > s4 /logo.svg 返回 200 且是 SVG
+AssertionError: expected 404 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 404
+
+ ❯ verifier/static.test.ts:72:20
+     70| test("s4 /logo.svg 返回 200 且是 SVG", async () => {
+     71|   const r = await httpRequest({ port: PORT, path: "/logo.svg" });
+     72|   expect(r.status).toBe(200);
+       |                    ^
+     73|   expect(r.body).toContain("<svg");
+     74| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/21]⎯
+
+ FAIL  verifier/static.test.ts > s5 构建后插入的哨兵活动必须出现在首屏（数据新鲜度）
+AssertionError: 首屏缺少哨兵活动「哨兵活动-my6z8b6p」——数据被烤死在构建期了: expected '<!DOCTYPE html><!--h5mctbalJp7L499p12…' to contain '哨兵活动-my6z8b6p'
+
+- Expected
++ Received
+
+- 哨兵活动-my6z8b6p
++ <!DOCTYPE html><!--h5mctbalJp7L499p12HIR--><html lang="zh-CN"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="preload" as="image" href="/logo.svg"/><link rel="stylesheet" href="/_next/static/css/1671b12b1a40e74f.css" data-precedence="next"/><link rel="preload" as="script" fetchPriority="low" href="/_next/static/chunks/webpack-8fbb09002898e9b3.js"/><script src="/_next/static/chunks/4bd1b696-c023c6e3521b1417.js" async=""></script><script src="/_next/static/chunks/255-7494a9ede854e6b1.js" async=""></script><script src="/_next/static/chunks/main-app-9d0b2a3ab615060d.js" async=""></script><script src="/_next/static/chunks/619-ba102abea3e3d0e4.js" async=""></script><script src="/_next/static/chunks/app/page-d9faa9b048b5b810.js" async=""></script><title>活动列表 · signupkit 活动报名站</title><meta name="description" content="城市活动发布、在线报名与主办方后台"/><link rel="canonical" href="http://localhost:3113/"/><script src="/_next/static/chunks/polyfills-42372ed130431b0a.js" noModule=""></script></head><body><div hidden=""><!--$--><!--/$--></div><header class="site-header"><a class="brand" href="/"><img src="/logo.svg" alt="signupkit"/><span>signupkit 活动报名站</span></a><nav class="site-nav"><a href="/">活动列表</a><a href="/admin/signups">主办方后台</a><a href="/login">主办方登录</a></nav></header><main><section class="hero"><h1>本季活动一览</h1><p>共 <!-- -->40<!-- --> 场活动开放报名 · 名额实时统计 · 主办方后台可查看报名明细</p></section><section class="panel"><h2>活动列表</h2><div class="event-grid" data-testid="event-grid"><article class="event-card" data-event-id="1"><a class="title" href="/events/ev-01-coffee-tasting">苏州咖啡品鉴课·夏季场</a><div class="meta">苏州<!-- --> · <!-- -->科创园路演厅</div><div class="meta">开始时间：<!-- -->2027-01-06 02:30</div><div class="meta">已报 <!-- -->332<!-- --> / 名额 <!-- -->366<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="2"><a class="title" href="/events/ev-02-book-swap">上海旧书交换会·秋季场</a><div class="meta">上海<!-- --> · <!-- -->创意园 B 座</div><div class="meta">开始时间：<!-- -->2027-01-06 21:30</div><div class="meta">已报 <!-- -->147<!-- --> / 名额 <!-- -->162<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="3"><a class="title" href="/events/ev-03-city-walk">深圳城市徒步·冬季场</a><div class="meta">深圳<!-- --> · <!-- -->滨江艺术空间</div><div class="meta">开始时间：<!-- -->2027-01-07 19:45</div><div class="meta">已报 <!-- -->165<!-- --> / 名额 <!-- -->182<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="4"><a class="title" href="/events/ev-04-book-swap">上海旧书交换会·周末场</a><div class="meta">上海<!-- --> · <!-- -->市民中心 3 号厅</div><div class="meta">开始时间：<!-- -->2027-01-08 17:00</div><div class="meta">已报 <!-- -->144<!-- --> / 名额 <!-- -->159<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="5"><a class="title" href="/events/ev-05-night-run">杭州夜跑团·夜场</a><div class="meta">杭州<!-- --> · <!-- -->老码头仓库</div><div class="meta">开始时间：<!-- -->2027-01-09 23:45</div><div class="meta">已报 <!-- -->137<!-- --> / 名额 <!-- -->151<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="6"><a class="title" href="/events/ev-06-hardware-workshop">南京开源硬件工作坊·专场</a><div class="meta">南京<!-- --> · <!-- -->体育中心副馆</div><div class="meta">开始时间：<!-- -->2027-01-10 21:15</div><div class="meta">已报 <!-- -->145<!-- --> / 名额 <!-- -->160<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="7"><a class="title" href="/events/ev-07-family-reading">上海亲子绘本共读·体验场</a><div class="meta">上海<!-- --> · <!-- -->体育中心副馆</div><div class="meta">开始时间：<!-- -->2027-01-12 00:15</div><div class="meta">已报 <!-- -->148<!-- --> / 名额 <!-- -->163<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="8"><a class="title" href="/events/ev-08-family-reading">成都亲子绘本共读·春季场</a><div class="meta">成都<!-- --> · <!-- -->图书馆报告厅</div><div class="meta">开始时间：<!-- -->2027-01-13 01:30</div><div class="meta">已报 <!-- -->150<!-- --> / 名额 <!-- -->165<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="9"><a class="title" href="/events/ev-09-city-walk">北京城市徒步·夏季场</a><div class="meta">北京<!-- --> · <!-- -->图书馆报告厅</div><div class="meta">开始时间：<!-- -->2027-01-13 17:00</div><div class="meta">已报 <!-- -->161<!-- --> / 名额 <!-- -->178<!-- --> <span class="badge closed">已截止</span></div></article><article class="event-card" data-event-id="10"><a class="title" href="/events/ev-10-handmade-market">成都周末手作市集·秋季场</a><div class="meta">成都<!-- --> · <!-- -->体育中心副馆</div><div class="meta">开始时间：<!-- -->2027-01-14 23:15</div><div class="meta">已报 <!-- -->147<!-- --> / 名额 <!-- -->162<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="11"><a class="title" href="/events/ev-11-handmade-market">成都周末手作市集·冬季场</a><div class="meta">成都<!-- --> · <!-- -->文化馆小剧场</div><div class="meta">开始时间：<!-- -->2027-01-16 00:15</div><div class="meta">已报 <!-- -->145<!-- --> / 名额 <!-- -->160<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="12"><a class="title" href="/events/ev-12-board-game-night">深圳桌游之夜·周末场</a><div class="meta">深圳<!-- --> · <!-- -->创意园 B 座</div><div class="meta">开始时间：<!-- -->2027-01-16 21:00</div><div class="meta">已报 <!-- -->150<!-- --> / 名额 <!-- -->165<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="13"><a class="title" href="/events/ev-13-handmade-market">成都周末手作市集·夜场</a><div class="meta">成都<!-- --> · <!-- -->市民中心 3 号厅</div><div class="meta">开始时间：<!-- -->2027-01-17 21:15</div><div class="meta">已报 <!-- -->167<!-- --> / 名额 <!-- -->184<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="14"><a class="title" href="/events/ev-14-board-game-night">苏州桌游之夜·专场</a><div class="meta">苏州<!-- --> · <!-- -->体育中心副馆</div><div class="meta">开始时间：<!-- -->2027-01-18 23:45</div><div class="meta">已报 <!-- -->153<!-- --> / 名额 <!-- -->169<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="15"><a class="title" href="/events/ev-15-handmade-market">武汉周末手作市集·体验场</a><div class="meta">武汉<!-- --> · <!-- -->老码头仓库</div><div class="meta">开始时间：<!-- -->2027-01-19 20:15</div><div class="meta">已报 <!-- -->150<!-- --> / 名额 <!-- -->165<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="16"><a class="title" href="/events/ev-16-board-game-night">北京桌游之夜·春季场</a><div class="meta">北京<!-- --> · <!-- -->文化馆小剧场</div><div class="meta">开始时间：<!-- -->2027-01-20 23:00</div><div class="meta">已报 <!-- -->144<!-- --> / 名额 <!-- -->159<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="17"><a class="title" href="/events/ev-17-book-swap">武汉旧书交换会·夏季场</a><div class="meta">武汉<!-- --> · <!-- -->文化馆小剧场</div><div class="meta">开始时间：<!-- -->2027-01-22 00:45</div><div class="meta">已报 <!-- -->158<!-- --> / 名额 <!-- -->174<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="18"><a class="title" href="/events/ev-18-board-game-night">苏州桌游之夜·秋季场</a><div class="meta">苏州<!-- --> · <!-- -->科创园路演厅</div><div class="meta">开始时间：<!-- -->2027-01-22 20:15</div><div class="meta">已报 <!-- -->142<!-- --> / 名额 <!-- -->157<!-- --> <span class="badge closed">已截止</span></div></article><article class="event-card" data-event-id="19"><a class="title" href="/events/ev-19-photo-walk">杭州摄影外拍·冬季场</a><div class="meta">杭州<!-- --> · <!-- -->体育中心副馆</div><div class="meta">开始时间：<!-- -->2027-01-24 01:00</div><div class="meta">已报 <!-- -->142<!-- --> / 名额 <!-- -->157<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="20"><a class="title" href="/events/ev-20-handmade-market">北京周末手作市集·周末场</a><div class="meta">北京<!-- --> · <!-- -->体育中心副馆</div><div class="meta">开始时间：<!-- -->2027-01-24 18:15</div><div class="meta">已报 <!-- -->153<!-- --> / 名额 <!-- -->169<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="21"><a class="title" href="/events/ev-21-family-reading">苏州亲子绘本共读·夜场</a><div class="meta">苏州<!-- --> · <!-- -->图书馆报告厅</div><div class="meta">开始时间：<!-- -->2027-01-26 00:15</div><div class="meta">已报 <!-- -->162<!-- --> / 名额 <!-- -->179<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="22"><a class="title" href="/events/ev-22-city-walk">北京城市徒步·专场</a><div class="meta">北京<!-- --> · <!-- -->滨江艺术空间</div><div class="meta">开始时间：<!-- -->2027-01-26 18:00</div><div class="meta">已报 <!-- -->157<!-- --> / 名额 <!-- -->173<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="23"><a class="title" href="/events/ev-23-city-walk">苏州城市徒步·体验场</a><div class="meta">苏州<!-- --> · <!-- -->体育中心副馆</div><div class="meta">开始时间：<!-- -->2027-01-27 19:30</div><div class="meta">已报 <!-- -->145<!-- --> / 名额 <!-- -->160<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="24"><a class="title" href="/events/ev-24-family-reading">上海亲子绘本共读·春季场</a><div class="meta">上海<!-- --> · <!-- -->体育中心副馆</div><div class="meta">开始时间：<!-- -->2027-01-29 02:15</div><div class="meta">已报 <!-- -->165<!-- --> / 名额 <!-- -->182<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="25"><a class="title" href="/events/ev-25-hardware-workshop">苏州开源硬件工作坊·夏季场</a><div class="meta">苏州<!-- --> · <!-- -->市民中心 3 号厅</div><div class="meta">开始时间：<!-- -->2027-01-30 02:30</div><div class="meta">已报 <!-- -->150<!-- --> / 名额 <!-- -->165<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="26"><a class="title" href="/events/ev-26-handmade-market">杭州周末手作市集·秋季场</a><div class="meta">杭州<!-- --> · <!-- -->创意园 B 座</div><div class="meta">开始时间：<!-- -->2027-01-30 18:15</div><div class="meta">已报 <!-- -->152<!-- --> / 名额 <!-- -->168<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="27"><a class="title" href="/events/ev-27-family-reading">北京亲子绘本共读·冬季场</a><div class="meta">北京<!-- --> · <!-- -->文化馆小剧场</div><div class="meta">开始时间：<!-- -->2027-01-31 18:45</div><div class="meta">已报 <!-- -->153<!-- --> / 名额 <!-- -->169<!-- --> <span class="badge closed">已截止</span></div></article><article class="event-card" data-event-id="28"><a class="title" href="/events/ev-28-book-swap">上海旧书交换会·周末场</a><div class="meta">上海<!-- --> · <!-- -->老码头仓库</div><div class="meta">开始时间：<!-- -->2027-02-01 21:15</div><div class="meta">已报 <!-- -->147<!-- --> / 名额 <!-- -->162<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="29"><a class="title" href="/events/ev-29-coffee-tasting">上海咖啡品鉴课·夜场</a><div class="meta">上海<!-- --> · <!-- -->滨江艺术空间</div><div class="meta">开始时间：<!-- -->2027-02-02 21:00</div><div class="meta">已报 <!-- -->147<!-- --> / 名额 <!-- -->162<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="30"><a class="title" href="/events/ev-30-city-walk">深圳城市徒步·专场</a><div class="meta">深圳<!-- --> · <!-- -->市民中心 3 号厅</div><div class="meta">开始时间：<!-- -->2027-02-03 19:15</div><div class="meta">已报 <!-- -->148<!-- --> / 名额 <!-- -->163<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="31"><a class="title" href="/events/ev-31-photo-walk">深圳摄影外拍·体验场</a><div class="meta">深圳<!-- --> · <!-- -->滨江艺术空间</div><div class="meta">开始时间：<!-- -->2027-02-05 01:00</div><div class="meta">已报 <!-- -->133<!-- --> / 名额 <!-- -->147<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="32"><a class="title" href="/events/ev-32-book-swap">苏州旧书交换会·春季场</a><div class="meta">苏州<!-- --> · <!-- -->老码头仓库</div><div class="meta">开始时间：<!-- -->2027-02-05 17:00</div><div class="meta">已报 <!-- -->135<!-- --> / 名额 <!-- -->149<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="33"><a class="title" href="/events/ev-33-frontend-salon">成都前端技术沙龙·夏季场</a><div class="meta">成都<!-- --> · <!-- -->科创园路演厅</div><div class="meta">开始时间：<!-- -->2027-02-06 19:45</div><div class="meta">已报 <!-- -->149<!-- --> / 名额 <!-- -->164<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="34"><a class="title" href="/events/ev-34-photo-walk">武汉摄影外拍·秋季场</a><div class="meta">武汉<!-- --> · <!-- -->体育中心副馆</div><div class="meta">开始时间：<!-- -->2027-02-07 19:00</div><div class="meta">已报 <!-- -->142<!-- --> / 名额 <!-- -->157<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="35"><a class="title" href="/events/ev-35-night-run">南京夜跑团·冬季场</a><div class="meta">南京<!-- --> · <!-- -->体育中心副馆</div><div class="meta">开始时间：<!-- -->2027-02-08 19:00</div><div class="meta">已报 <!-- -->150<!-- --> / 名额 <!-- -->165<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="36"><a class="title" href="/events/ev-36-frontend-salon">上海前端技术沙龙·周末场</a><div class="meta">上海<!-- --> · <!-- -->图书馆报告厅</div><div class="meta">开始时间：<!-- -->2027-02-09 21:15</div><div class="meta">已报 <!-- -->148<!-- --> / 名额 <!-- -->163<!-- --> <span class="badge closed">已截止</span></div></article><article class="event-card" data-event-id="37"><a class="title" href="/events/ev-37-frontend-salon">武汉前端技术沙龙·夜场</a><div class="meta">武汉<!-- --> · <!-- -->市民中心 3 号厅</div><div class="meta">开始时间：<!-- -->2027-02-10 18:45</div><div class="meta">已报 <!-- -->150<!-- --> / 名额 <!-- -->165<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="38"><a class="title" href="/events/ev-38-photo-walk">武汉摄影外拍·专场</a><div class="meta">武汉<!-- --> · <!-- -->创意园 B 座</div><div class="meta">开始时间：<!-- -->2027-02-11 19:00</div><div class="meta">已报 <!-- -->150<!-- --> / 名额 <!-- -->165<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="39"><a class="title" href="/events/ev-39-city-walk">杭州城市徒步·体验场</a><div class="meta">杭州<!-- --> · <!-- -->科创园路演厅</div><div class="meta">开始时间：<!-- -->2027-02-12 21:30</div><div class="meta">已报 <!-- -->145<!-- --> / 名额 <!-- -->160<!-- --> <span class="badge open">报名中</span></div></article><article class="event-card" data-event-id="40"><a class="title" href="/events/ev-40-book-swap">杭州旧书交换会·春季场</a><div class="meta">杭州<!-- --> · <!-- -->老码头仓库</div><div class="meta">开始时间：<!-- -->2027-02-13 23:45</div><div class="meta">已报 <!-- -->149<!-- --> / 名额 <!-- -->164<!-- --> <span class="badge open">报名中</span></div></article></div></section></main><!--$--><!--/$--><footer class="site-footer">signupkit · 合成数据演示站 · 活动与报名均为虚构</footer><script src="/_next/static/chunks/webpack-8fbb09002898e9b3.js" id="_R_" async=""></script><script>(self.__next_f=self.__next_f||[]).push([0])</script><script>self.__next_f.push([1,"1:\"$Sreact.fragment\"\n2:I[2619,[\"619\",\"static/chunks/619-ba102abea3e3d0e4.js\",\"974\",\"static/chunks/app/page-d9faa9b048b5b810.js\"],\"\"]\n3:I[9766,[],\"\"]\n4:I[8924,[],\"\"]\n6:I[4431,[],\"OutletBoundary\"]\n8:I[5278,[],\"AsyncMetadataOutlet\"]\na:I[4431,[],\"ViewportBoundary\"]\nc:I[4431,[],\"MetadataBoundary\"]\nd:\"$Sreact.suspense\"\nf:I[7150,[],\"\"]\n:HL[\"/_next/static/css/1671b12b1a40e74f.css\",\"style\"]\n"])</script><script>self.__next_f.push([1,"0:{\"P\":null,\"b\":\"h5mctbalJp7L499p12HIR\",\"p\":\"\",\"c\":[\"\",\"\"],\"i\":false,\"f\":[[[\"\",{\"children\":[\"__PAGE__\",{}]},\"$undefined\",\"$undefined\",true],[\"\",[\"$\",\"$1\",\"c\",{\"children\":[[[\"$\",\"link\",\"0\",{\"rel\":\"stylesheet\",\"href\":\"/_next/static/css/1671b12b1a40e74f.css\",\"precedence\":\"next\",\"crossOrigin\":\"$undefined\",\"nonce\":\"$undefined\"}]],[\"$\",\"html\",null,{\"lang\":\"zh-CN\",\"children\":[\"$\",\"body\",null,{\"children\":[[\"$\",\"header\",null,{\"className\":\"site-header\",\"children\":[[\"$\",\"$L2\",null,{\"href\":\"/\",\"className\":\"brand\",\"children\":[[\"$\",\"img\",null,{\"src\":\"/logo.svg\",\"alt\":\"signupkit\"}],[\"$\",\"span\",null,{\"children\":\"signupkit 活动报名站\"}]]}],[\"$\",\"nav\",null,{\"className\":\"site-nav\",\"children\":[[\"$\",\"$L2\",null,{\"href\":\"/\",\"children\":\"活动列表\"}],[\"$\",\"$L2\",null,{\"href\":\"/admin/signups\",\"children\":\"主办方后台\"}],[\"$\",\"$L2\",null,{\"href\":\"/login\",\"children\":\"主办方登录\"}]]}]]}],[\"$\",\"$L3\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$L4\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":[[[\"$\",\"title\",null,{\"children\":\"404: This page could not be found.\"}],[\"$\",\"div\",null,{\"style\":{\"fontFamily\":\"system-ui,\\\"Segoe UI\\\",Roboto,Helvetica,Arial,sans-serif,\\\"Apple Color Emoji\\\",\\\"Segoe UI Emoji\\\"\",\"height\":\"100vh\",\"textAlign\":\"center\",\"display\":\"flex\",\"flexDirection\":\"column\",\"alignItems\":\"center\",\"justifyContent\":\"center\"},\"children\":[\"$\",\"div\",null,{\"children\":[[\"$\",\"style\",null,{\"dangerouslySetInnerHTML\":{\"__html\":\"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}\"}}],[\"$\",\"h1\",null,{\"className\":\"next-error-h1\",\"style\":{\"display\":\"inline-block\",\"margin\":\"0 20px 0 0\",\"padding\":\"0 23px 0 0\",\"fontSize\":24,\"fontWeight\":500,\"verticalAlign\":\"top\",\"lineHeight\":\"49px\"},\"children\":404}],[\"$\",\"div\",null,{\"style\":{\"display\":\"inline-block\"},\"children\":[\"$\",\"h2\",null,{\"style\":{\"fontSize\":14,\"fontWeight\":400,\"lineHeight\":\"49px\",\"margin\":0},\"children\":\"This page could not be found.\"}]}]]}]}]],[]],\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}],[\"$\",\"footer\",null,{\"className\":\"site-footer\",\"children\":\"signupkit · 合成数据演示站 · 活动与报名均为虚构\"}]]}]}]]}],{\"children\":[\"__PAGE__\",[\"$\",\"$1\",\"c\",{\"children\":[\"$L5\",null,[\"$\",\"$L6\",null,{\"children\":[\"$L7\",[\"$\",\"$L8\",null,{\"promise\":\"$@9\"}]]}]]}],{},null,false]},null,false],[\"$\",\"$1\",\"h\",{\"children\":[null,[[\"$\",\"$La\",null,{\"children\":\"$Lb\"}],null],[\"$\",\"$Lc\",null,{\"children\":[\"$\",\"div\",null,{\"hidden\":true,\"children\":[\"$\",\"$d\",null,{\"fallback\":null,\"children\":\"$Le\"}]}]}]]}],false]],\"m\":\"$undefined\",\"G\":[\"$f\",[]],\"s\":false,\"S\":true}\n"])</script><script>self.__next_f.push([1,"b:[[\"$\",\"meta\",\"0\",{\"charSet\":\"utf-8\"}],[\"$\",\"meta\",\"1\",{\"name\":\"viewport\",\"content\":\"width=device-width, initial-scale=1\"}]]\n7:null\n"])</script><script>self.__next_f.push([1,"9:{\"metadata\":[[\"$\",\"title\",\"0\",{\"children\":\"活动列表 · signupkit 活动报名站\"}],[\"$\",\"meta\",\"1\",{\"name\":\"description\",\"content\":\"城市活动发布、在线报名与主办方后台\"}],[\"$\",\"link\",\"2\",{\"rel\":\"canonical\",\"href\":\"http://localhost:3113/\"}]],\"error\":null,\"digest\":\"$undefined\"}\n"])</script><script>self.__next_f.push([1,"e:\"$9:metadata\"\n"])</script><script>self.__next_f.push([1,"5:[\"$\",\"main\",null,{\"children\":[[\"$\",\"section\",null,{\"className\":\"hero\",\"children\":[[\"$\",\"h1\",null,{\"children\":\"本季活动一览\"}],[\"$\",\"p\",null,{\"children\":[\"共 \",40,\" 场活动开放报名 · 名额实时统计 · 主办方后台可查看报名明细\"]}]]}],[\"$\",\"section\",null,{\"className\":\"panel\",\"children\":[[\"$\",\"h2\",null,{\"children\":\"活动列表\"}],[\"$\",\"div\",null,{\"className\":\"event-grid\",\"data-testid\":\"event-grid\",\"children\":[[\"$\",\"article\",\"1\",{\"className\":\"event-card\",\"data-event-id\":1,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-01-coffee-tasting\",\"children\":\"苏州咖啡品鉴课·夏季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"苏州\",\" · \",\"科创园路演厅\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-06 02:30\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",332,\" / 名额 \",366,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}],[\"$\",\"article\",\"2\",{\"className\":\"event-card\",\"data-event-id\":2,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-02-book-swap\",\"children\":\"上海旧书交换会·秋季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"上海\",\" · \",\"创意园 B 座\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-06 21:30\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",147,\" / 名额 \",162,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}],[\"$\",\"article\",\"3\",{\"className\":\"event-card\",\"data-event-id\":3,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-03-city-walk\",\"children\":\"深圳城市徒步·冬季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"深圳\",\" · \",\"滨江艺术空间\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-07 19:45\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",165,\" / 名额 \",182,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}],[\"$\",\"article\",\"4\",{\"className\":\"event-card\",\"data-event-id\":4,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-04-book-swap\",\"children\":\"上海旧书交换会·周末场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"上海\",\" · \",\"市民中心 3 号厅\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-08 17:00\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",144,\" / 名额 \",159,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}],[\"$\",\"article\",\"5\",{\"className\":\"event-card\",\"data-event-id\":5,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-05-night-run\",\"children\":\"杭州夜跑团·夜场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"杭州\",\" · \",\"老码头仓库\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-09 23:45\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",137,\" / 名额 \",151,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}],[\"$\",\"article\",\"6\",{\"className\":\"event-card\",\"data-event-id\":6,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-06-hardware-workshop\",\"children\":\"南京开源硬件工作坊·专场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"南京\",\" · \",\"体育中心副馆\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-10 21:15\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",145,\" / 名额 \",160,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}],[\"$\",\"article\",\"7\",{\"className\":\"event-card\",\"data-event-id\":7,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-07-family-reading\",\"children\":\"上海亲子绘本共读·体验场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"上海\",\" · \",\"体育中心副馆\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-12 00:15\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",148,\" / 名额 \",163,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}],[\"$\",\"article\",\"8\",{\"className\":\"event-card\",\"data-event-id\":8,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-08-family-reading\",\"children\":\"成都亲子绘本共读·春季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"成都\",\" · \",\"图书馆报告厅\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-13 01:30\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",150,\" / 名额 \",165,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}],[\"$\",\"article\",\"9\",{\"className\":\"event-card\",\"data-event-id\":9,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-09-city-walk\",\"children\":\"北京城市徒步·夏季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"北京\",\" · \",\"图书馆报告厅\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-13 17:00\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",161,\" / 名额 \",178,\" \",[\"$\",\"span\",null,{\"className\":\"badge closed\",\"children\":\"已截止\"}]]}]]}],[\"$\",\"article\",\"10\",{\"className\":\"event-card\",\"data-event-id\":10,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-10-handmade-market\",\"children\":\"成都周末手作市集·秋季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"成都\",\" · \",\"体育中心副馆\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-14 23:15\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",147,\" / 名额 \",162,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}],\"$L10\",\"$L11\",\"$L12\",\"$L13\",\"$L14\",\"$L15\",\"$L16\",\"$L17\",\"$L18\",\"$L19\",\"$L1a\",\"$L1b\",\"$L1c\",\"$L1d\",\"$L1e\",\"$L1f\",\"$L20\",\"$L21\",\"$L22\",\"$L23\",\"$L24\",\"$L25\",\"$L26\",\"$L27\",\"$L28\",\"$L29\",\"$L2a\",\"$L2b\",\"$L2c\",\"$L2d\"]}]]}]]}]\n"])</script><script>self.__next_f.push([1,"10:[\"$\",\"article\",\"11\",{\"className\":\"event-card\",\"data-event-id\":11,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-11-handmade-market\",\"children\":\"成都周末手作市集·冬季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"成都\",\" · \",\"文化馆小剧场\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-16 00:15\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",145,\" / 名额 \",160,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n11:[\"$\",\"article\",\"12\",{\"className\":\"event-card\",\"data-event-id\":12,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-12-board-game-night\",\"children\":\"深圳桌游之夜·周末场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"深圳\",\" · \",\"创意园 B 座\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-16 21:00\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",150,\" / 名额 \",165,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n12:[\"$\",\"article\",\"13\",{\"className\":\"event-card\",\"data-event-id\":13,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-13-handmade-market\",\"children\":\"成都周末手作市集·夜场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"成都\",\" · \",\"市民中心 3 号厅\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-17 21:15\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",167,\" / 名额 \",184,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n13:[\"$\",\"article\",\"14\",{\"className\":\"event-card\",\"data-event-id\":14,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-14-board-game-night\",\"children\":\"苏州桌游之夜·专场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"苏州\",\" · \",\"体育中心副馆\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-18 23:45\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",153"])</script><script>self.__next_f.push([1,",\" / 名额 \",169,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n14:[\"$\",\"article\",\"15\",{\"className\":\"event-card\",\"data-event-id\":15,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-15-handmade-market\",\"children\":\"武汉周末手作市集·体验场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"武汉\",\" · \",\"老码头仓库\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-19 20:15\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",150,\" / 名额 \",165,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n15:[\"$\",\"article\",\"16\",{\"className\":\"event-card\",\"data-event-id\":16,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-16-board-game-night\",\"children\":\"北京桌游之夜·春季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"北京\",\" · \",\"文化馆小剧场\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-20 23:00\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",144,\" / 名额 \",159,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n16:[\"$\",\"article\",\"17\",{\"className\":\"event-card\",\"data-event-id\":17,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-17-book-swap\",\"children\":\"武汉旧书交换会·夏季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"武汉\",\" · \",\"文化馆小剧场\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-22 00:45\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",158,\" / 名额 \",174,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n17:[\"$\",\"article\",\"18\",{\"className\":\"event-card\",\"data-event-id\":18,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-18-board-game-night\",\"children\":\"苏州桌游之夜·秋季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"苏州\",\" · \",\"科创园路演厅\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时"])</script><script>self.__next_f.push([1,"间：\",\"2027-01-22 20:15\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",142,\" / 名额 \",157,\" \",[\"$\",\"span\",null,{\"className\":\"badge closed\",\"children\":\"已截止\"}]]}]]}]\n18:[\"$\",\"article\",\"19\",{\"className\":\"event-card\",\"data-event-id\":19,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-19-photo-walk\",\"children\":\"杭州摄影外拍·冬季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"杭州\",\" · \",\"体育中心副馆\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-24 01:00\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",142,\" / 名额 \",157,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n19:[\"$\",\"article\",\"20\",{\"className\":\"event-card\",\"data-event-id\":20,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-20-handmade-market\",\"children\":\"北京周末手作市集·周末场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"北京\",\" · \",\"体育中心副馆\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-24 18:15\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",153,\" / 名额 \",169,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n1a:[\"$\",\"article\",\"21\",{\"className\":\"event-card\",\"data-event-id\":21,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-21-family-reading\",\"children\":\"苏州亲子绘本共读·夜场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"苏州\",\" · \",\"图书馆报告厅\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-26 00:15\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",162,\" / 名额 \",179,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n1b:[\"$\",\"article\",\"22\",{\"className\":\"event-card\",\"data-event-id\":22,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-22-city-walk\",\"children\":\"北京城市徒步·专场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"北京\",\" · "])</script><script>self.__next_f.push([1,"\",\"滨江艺术空间\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-26 18:00\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",157,\" / 名额 \",173,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n1c:[\"$\",\"article\",\"23\",{\"className\":\"event-card\",\"data-event-id\":23,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-23-city-walk\",\"children\":\"苏州城市徒步·体验场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"苏州\",\" · \",\"体育中心副馆\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-27 19:30\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",145,\" / 名额 \",160,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n1d:[\"$\",\"article\",\"24\",{\"className\":\"event-card\",\"data-event-id\":24,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-24-family-reading\",\"children\":\"上海亲子绘本共读·春季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"上海\",\" · \",\"体育中心副馆\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-29 02:15\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",165,\" / 名额 \",182,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n1e:[\"$\",\"article\",\"25\",{\"className\":\"event-card\",\"data-event-id\":25,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-25-hardware-workshop\",\"children\":\"苏州开源硬件工作坊·夏季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"苏州\",\" · \",\"市民中心 3 号厅\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-30 02:30\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",150,\" / 名额 \",165,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n1f:[\"$\",\"article\",\"26\",{\"className\":\"event-card\",\"data-event-id\":26,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-26-handmade-market\",\"child"])</script><script>self.__next_f.push([1,"ren\":\"杭州周末手作市集·秋季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"杭州\",\" · \",\"创意园 B 座\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-30 18:15\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",152,\" / 名额 \",168,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n20:[\"$\",\"article\",\"27\",{\"className\":\"event-card\",\"data-event-id\":27,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-27-family-reading\",\"children\":\"北京亲子绘本共读·冬季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"北京\",\" · \",\"文化馆小剧场\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-01-31 18:45\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",153,\" / 名额 \",169,\" \",[\"$\",\"span\",null,{\"className\":\"badge closed\",\"children\":\"已截止\"}]]}]]}]\n21:[\"$\",\"article\",\"28\",{\"className\":\"event-card\",\"data-event-id\":28,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-28-book-swap\",\"children\":\"上海旧书交换会·周末场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"上海\",\" · \",\"老码头仓库\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-02-01 21:15\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",147,\" / 名额 \",162,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n22:[\"$\",\"article\",\"29\",{\"className\":\"event-card\",\"data-event-id\":29,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-29-coffee-tasting\",\"children\":\"上海咖啡品鉴课·夜场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"上海\",\" · \",\"滨江艺术空间\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-02-02 21:00\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",147,\" / 名额 \",162,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n23:[\"$\",\"article\",\"30\",{\"className\":\"event-card\",\"data-event-id\":30,\"ch"])</script><script>self.__next_f.push([1,"ildren\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-30-city-walk\",\"children\":\"深圳城市徒步·专场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"深圳\",\" · \",\"市民中心 3 号厅\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-02-03 19:15\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",148,\" / 名额 \",163,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n24:[\"$\",\"article\",\"31\",{\"className\":\"event-card\",\"data-event-id\":31,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-31-photo-walk\",\"children\":\"深圳摄影外拍·体验场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"深圳\",\" · \",\"滨江艺术空间\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-02-05 01:00\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",133,\" / 名额 \",147,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n25:[\"$\",\"article\",\"32\",{\"className\":\"event-card\",\"data-event-id\":32,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-32-book-swap\",\"children\":\"苏州旧书交换会·春季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"苏州\",\" · \",\"老码头仓库\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-02-05 17:00\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",135,\" / 名额 \",149,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n26:[\"$\",\"article\",\"33\",{\"className\":\"event-card\",\"data-event-id\":33,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-33-frontend-salon\",\"children\":\"成都前端技术沙龙·夏季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"成都\",\" · \",\"科创园路演厅\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-02-06 19:45\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",149,\" / 名额 \",164,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}"])</script><script>self.__next_f.push([1,"]]}]\n27:[\"$\",\"article\",\"34\",{\"className\":\"event-card\",\"data-event-id\":34,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-34-photo-walk\",\"children\":\"武汉摄影外拍·秋季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"武汉\",\" · \",\"体育中心副馆\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-02-07 19:00\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",142,\" / 名额 \",157,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n28:[\"$\",\"article\",\"35\",{\"className\":\"event-card\",\"data-event-id\":35,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-35-night-run\",\"children\":\"南京夜跑团·冬季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"南京\",\" · \",\"体育中心副馆\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-02-08 19:00\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",150,\" / 名额 \",165,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n29:[\"$\",\"article\",\"36\",{\"className\":\"event-card\",\"data-event-id\":36,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-36-frontend-salon\",\"children\":\"上海前端技术沙龙·周末场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"上海\",\" · \",\"图书馆报告厅\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-02-09 21:15\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",148,\" / 名额 \",163,\" \",[\"$\",\"span\",null,{\"className\":\"badge closed\",\"children\":\"已截止\"}]]}]]}]\n2a:[\"$\",\"article\",\"37\",{\"className\":\"event-card\",\"data-event-id\":37,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-37-frontend-salon\",\"children\":\"武汉前端技术沙龙·夜场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"武汉\",\" · \",\"市民中心 3 号厅\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-02-10 18:45\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",150,\" / "])</script><script>self.__next_f.push([1,"名额 \",165,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n2b:[\"$\",\"article\",\"38\",{\"className\":\"event-card\",\"data-event-id\":38,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-38-photo-walk\",\"children\":\"武汉摄影外拍·专场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"武汉\",\" · \",\"创意园 B 座\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-02-11 19:00\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",150,\" / 名额 \",165,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n2c:[\"$\",\"article\",\"39\",{\"className\":\"event-card\",\"data-event-id\":39,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-39-city-walk\",\"children\":\"杭州城市徒步·体验场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"杭州\",\" · \",\"科创园路演厅\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-02-12 21:30\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",145,\" / 名额 \",160,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n2d:[\"$\",\"article\",\"40\",{\"className\":\"event-card\",\"data-event-id\":40,\"children\":[[\"$\",\"$L2\",null,{\"className\":\"title\",\"href\":\"/events/ev-40-book-swap\",\"children\":\"杭州旧书交换会·春季场\"}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"杭州\",\" · \",\"老码头仓库\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"开始时间：\",\"2027-02-13 23:45\"]}],[\"$\",\"div\",null,{\"className\":\"meta\",\"children\":[\"已报 \",149,\" / 名额 \",164,\" \",[\"$\",\"span\",null,{\"className\":\"badge open\",\"children\":\"报名中\"}]]}]]}]\n"])</script></body></html>
+
+ ❯ verifier/static.test.ts:79:69
+     77|   const home = await httpRequest({ port: PORT, path: "/" });
+     78|   expect(home.status).toBe(200);
+     79|   expect(home.body, `首屏缺少哨兵活动「${sk().sentinel.title}」——数据…
+       |                                                                     ^
+     80| });
+     81| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/21]⎯
+
+ Test Files  6 failed (6)
+      Tests  21 failed | 3 passed (24)
+   Start at  15:48:27
+   Duration  103.93s (transform 82ms, setup 0ms, collect 233ms, tests 29.15s, environment 1ms, prepare 455ms)
+
