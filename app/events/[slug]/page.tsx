@@ -2,14 +2,11 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { q } from "../../../lib/db";
-import { SITE_ORIGIN } from "../../../lib/origin";
+import { siteOrigin } from "../../../lib/origin";
 import SignupForm from "./SignupForm";
 
-// 详情页与首页一样按静态产物发布：构建期把 40 个 slug 全部预渲染。
-export async function generateStaticParams() {
-  const rows = await q<{ slug: string }>("SELECT slug FROM events ORDER BY id ASC");
-  return rows.map((r) => ({ slug: r.slug }));
-}
+// 详情页按请求渲染：不在构建期枚举 slug，也不烤数据。
+export const dynamic = "force-dynamic";
 
 type EventRow = {
   id: number;
@@ -37,9 +34,10 @@ async function getEvent(slug: string): Promise<EventRow | null> {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const ev = await getEvent(slug);
+  const origin = await siteOrigin();
   return {
     title: ev ? `${ev.title} · signupkit` : "活动不存在 · signupkit",
-    alternates: { canonical: `${SITE_ORIGIN}/events/${slug}` }
+    alternates: { canonical: `${origin}/events/${slug}` }
   };
 }
 
@@ -48,7 +46,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const ev = await getEvent(slug);
   if (!ev) notFound();
   const remaining = Math.max(0, ev.capacity - ev.confirmed);
-  const shareUrl = `${SITE_ORIGIN}/events/${ev.slug}`;
+  const origin = await siteOrigin();
+  const shareUrl = `${origin}/events/${ev.slug}`;
 
   return (
     <main>

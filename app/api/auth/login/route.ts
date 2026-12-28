@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { q } from "../../../../lib/db";
 import { signOrganizer } from "../../../../lib/session";
-import { SITE_ORIGIN } from "../../../../lib/origin";
+import { isHttpsRequest } from "../../../../lib/origin";
 
 export const dynamic = "force-dynamic";
 
@@ -34,10 +34,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "unknown_organizer" }, { status: 401 });
   }
 
-  const res = NextResponse.redirect(`${SITE_ORIGIN}/admin/signups`, 303);
+  // 相对 Location：浏览器按当前对外域名解析；Secure 只在反代声明 https 时加，纯 http 本地调试不受影响。
+  const res = new NextResponse(null, {
+    status: 303,
+    headers: { location: "/admin/signups", "cache-control": "no-store" }
+  });
   res.cookies.set("sid", signOrganizer(org.id), {
     path: "/",
-    sameSite: "lax"
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isHttpsRequest(req.headers)
   });
   return res;
 }

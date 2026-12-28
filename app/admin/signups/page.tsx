@@ -3,7 +3,6 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { q } from "../../../lib/db";
 import { verifyOrganizer } from "../../../lib/session";
-import { SITE_ORIGIN } from "../../../lib/origin";
 
 export const dynamic = "force-dynamic";
 
@@ -20,12 +19,12 @@ export default async function AdminSignupsPage({
 }) {
   const jar = await cookies();
   const orgId = verifyOrganizer(jar.get("sid")?.value);
-  if (!orgId) redirect(`${SITE_ORIGIN}/login`);
+  if (!orgId) redirect("/login");
 
   const sp = await searchParams;
   const orgs = await q<Organizer>("SELECT id, email, name FROM organizers WHERE id = $1", [orgId]);
   const me = orgs[0];
-  if (!me) redirect(`${SITE_ORIGIN}/login`);
+  if (!me) redirect("/login");
 
   const events = await q<EventRow>("SELECT id, title FROM events ORDER BY id ASC LIMIT 8");
   const requested = Number(sp.event ?? "1");

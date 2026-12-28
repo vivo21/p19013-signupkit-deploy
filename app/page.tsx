@@ -1,15 +1,18 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { q } from "../lib/db";
-import { SITE_ORIGIN } from "../lib/origin";
+import { siteOrigin } from "../lib/origin";
 
-// 首页在构建期预渲染：数据在 next build 时从库里读一次并烤进产物。
-export const dynamic = "force-static";
+// 首页按请求渲染：数据与对外地址都在请求期确定，构建机不需要数据库。
+export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "活动列表 · signupkit 活动报名站",
-  alternates: { canonical: `${SITE_ORIGIN}/` }
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const origin = await siteOrigin();
+  return {
+    title: "活动列表 · signupkit 活动报名站",
+    alternates: { canonical: `${origin}/` }
+  };
+}
 
 type EventRow = {
   id: number;
