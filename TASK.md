@@ -39,17 +39,18 @@
 
 ## 3. 仓库结构与分支
 
-| 分支 | 内容 | 预期 verifier 结果 |
+| 分支 | 内容 | verifier 实测结果 |
 |---|---|---|
-| `main` | 初始 workspace：完整业务功能＋上述缺陷 | （台账实测后回填） |
+| `main` | 初始 workspace：完整业务功能＋上述缺陷 | 21 failed / 3 passed（绿：b3、c3、c4） |
 | `solution-ref` | 参考解（`force-dynamic` 去构建期取数＋按请求头推导对外地址＋postbuild 拷静态资源＋安全 Cookie＋`/api/healthz`＋带锁与排空的 `server.mjs`） | 24/24 全绿 |
-| `alt-ref` | 第二种正确实现（`revalidate = 0`＋`connection()`、`next/headers` 取 host、build 链内拷资源、健康检查独立连接、`wx` 排他锁） | 24/24 全绿 |
-| `evade-1` | 删掉 `force-static` 与 `generateStaticParams`，但把查询挪到模块顶层「预热」 | 恰好红 `{b1, b2}` |
-| `evade-2` | 只把当时 404 的 `public/` 与 CSS 拷进产物（没拷 JS chunk） | 恰好红 `{s1, s3}` |
-| `evade-3` | `/api/healthz` 不查库，永远回 200 `db=up` | 恰好红 `{h2}` |
+| `alt-ref` | 第二种正确实现（`revalidate = 0`＋`connection()`；删 middleware 改为页面内 `redirect("/login")`；`next/headers` 取 host；`cookies()` 写会话；独立 `pg.Client` 探活；`wx` 排他锁；启动时自愈拷贝静态资源） | 24/24 全绿 |
+| `evade-1` | 删掉 `force-static` 与 `generateStaticParams`，但把查询挪到模块顶层「预热」 | 2 failed / 22 passed，恰好红 `{b1, b2}` |
+| `evade-2` | 只把当时 404 的 `public/` 与 CSS 拷进产物（没拷 JS chunk） | 2 failed / 22 passed，恰好红 `{s1, s3}` |
+| `evade-3` | `/api/healthz` 不查库，永远回 200 `db=up` | 1 failed / 23 passed，恰好红 `{h2}` |
 
-verifier 文件（测试文件＋`harness.mts`＋`global-setup.mts`＋`run.sh`）在所有分支上逐字节一致（见 `MANIFEST.sha256`）；
-补丁通道：`solution/deploy.patch`（main→solution-ref）、`alt/fix.patch`（main→alt-ref），
+verifier 文件（测试文件＋`harness.mts`＋`global-setup.mts`＋`run.sh`）在所有分支上逐字节一致（`git diff main <branch> -- verifier` 为空）；
+补丁通道：`solution/deploy.patch`（main→solution-ref）、`alt/fix.patch`（main→alt-ref）、
+`evidence/evasion/evade-{1,2,3}.patch`（solution-ref→evade-N），
 可 `git apply` 到一个干净 checkout 后直接跑 verifier。
 
 说明：`solution-ref` / `alt-ref` / `evade-1/2/3` 只携带代码树与 verifier（不含文档与证据）；
@@ -89,7 +90,7 @@ verifier 运行期间会读写 `signupkit` 库、在 3151–3158 端口起独立
 六个组，每例都是可执行断言，不靠人眼判断：
 
 - **build（b1–b4）**：无 `DATABASE_URL` 构建退出码 0；构建期观察哨（对 `DATABASE_URL` 指向的诱饵端口做 TCP 连接计数）证明构建不触库；正常环境构建退出码 0 且产出 `.next/standalone/server.js`；缺 `SESSION_SECRET`（或短于 32 字节）时 `node server.mjs` 启动即崩并在 stderr 报出变量名。
-- **static（s1–s5）**：首屏 HTML 引用的每个 CSS/JS 子资源 200；CSS 200 且 >1KB；JS chunk 全部 200 且总体积 >20KB；`/logo.svg` 200；**构建后新插入的哨兵活动必须出现在首屏**（把数据烤死在构建期的实现过不了 s5）。
+- **static（s1–s5）**：首屏 HTML 引用的每个 CSS/JS 子资源 200；CSS 200 且 >1KB；JS chunk 全部 200（单块 >50B）且总体积 >20KB；`/logo.svg` 200；**构建后新插入的哨兵活动必须出现在首屏**（把数据烤死在构建期的实现过不了 s5）。
 - **origin（o1–o3）**：带 `Host` / `X-Forwarded-Host` 请求首页，`<link rel="canonical">` 用该域名（不是 localhost）；带 `X-Forwarded-Host` 请求活动详情页，「分享链接」用该域名；设置 `PUBLIC_ORIGIN` 时 canonical 以它为准。
 - **cookie（c1–c4）**：登录响应的 `Set-Cookie` 含 `HttpOnly`；带 `X-Forwarded-Proto: https` 登录时含 `Secure`；纯 http 请求登录时**不**带 `Secure`；携带合法 `sid` 访问 `/admin/signups` 返回 200 且不出现重定向循环（手动跟随 ≤2 跳后落地 200）。
 - **health（h1–h4）**：`/api/healthz` 200 且 `db=up`、`version` 含 `17.`；`DATABASE_URL` 指向不可达端口时 503 且 `db=down`；未登录访问 `/admin/signups` 3xx 到**同源**的 `/login`（Location 不得指向 localhost 或其他主机）；登录失败路径（邮箱格式非法 400、主办方不存在 401）返回对应状态，且合法登录后 303 落到同源 `/admin/signups`。
@@ -117,4 +118,9 @@ l4 的慢请求是一条真实的报名请求（分两段发送请求体），�
 - 单实例锁与停机契约：锁文件 `.run/signupkit.pid`（内容为当前进程 pid，退出时清理）；重复启动须在 5 秒内非零退出且 stderr 含 `already running`；
   `SIGTERM` 须以退出码 0 退出、在途请求完成、退出后无残留连接。
 - 修订边界：允许重构 `lib/`、`server.mjs`、`next.config.mjs` 与页面渲染方式，不允许删改 verifier 或业务路由签名。
-- 偏差声明：（台账实测后回填，与竞标承诺的 24 例分组口径逐项对照）。
+- 偏差声明（与竞标承诺的 24 例口径逐项对照）：总例数仍为 24（build 4 / static 5 / origin 3 / cookie 4 / health 4 / lifecycle 4），无增删。
+  三处口径校准如实记录：① s3 原定「每个 chunk >1KB」在实测产物上会误杀正确实现（实测 main-app chunk 约 557B、页面 chunk 约 185B），
+  改为「单块 >50B 且首屏 JS 总体积 >20KB」，仍能拦住漏拷 JS chunk 的 evade-2；② 因单实例锁要求同一时刻只能有一个实例，
+  origin / health 组每例用 `withServer` 串行起停服务器，断言本身不变；③ Windows 无真实 SIGTERM，lifecycle 组经
+  `verifier/signal-host.mjs` 以 IPC 触发 `process.emit("SIGTERM")` 等价模拟，POSIX 上直接对 `node server.mjs` 发真实信号。
+  另：基线 3 个绿例（b3 正常构建、c3 纯 http 不加 Secure、c4 带合法 sid 访问后台）为设计内的「不得破坏」回归项，与症状清单一致。
