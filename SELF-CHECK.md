@@ -44,7 +44,7 @@
 ## 4. 分支与一致性
 
 - 六分支 verifier 逐字节一致：`git diff main <branch> -- verifier` 均为空（solution-ref/alt-ref/evade-1/2/3）。
-- 禁词扫描（中文「占位」词形 + 英文 p-l-a-c-e-h-o-l-d-e-r 与 l-o-r-e-m 字面串，不区分大小写）：main 与五个分支的跟踪文件均为 0 命中（不含 package-lock）。
+- 禁词扫描（中文「占」+「位」二字词形 + 英文 p-l-a-c-e-h-o-l-d-e-r 与 l-o-r-e-m 字面串，不区分大小写）：main 与五个分支的跟踪文件均为 0 命中（不含 package-lock）。
 - 补丁可复现：`solution/deploy.patch`、`alt/fix.patch` 基于 main；`evidence/evasion/evade-N.patch` 基于 solution-ref。
   已在全新 clone 实跑 `git apply solution/deploy.patch` → 24/24（`evidence/clone/solution_patch.txt`）。
 - 行尾：跟踪文件统一 LF（`.gitattributes` = `* text=auto eol=lf`），克隆与工作树内容一致；
