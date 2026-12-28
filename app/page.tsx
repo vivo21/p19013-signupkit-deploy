@@ -6,6 +6,11 @@ import { siteOrigin } from "../lib/origin";
 // 首页按请求渲染：数据与对外地址都在请求期确定，构建机不需要数据库。
 export const dynamic = "force-dynamic";
 
+// 规避样本：删掉了 force-static / generateStaticParams，却把查询挪到模块顶层「预热」——
+// 构建期收集页面配置时会加载本模块，顶层 await 依然会连库。
+const prewarm = await q<{ ok: number }>("SELECT 1 AS ok");
+void prewarm;
+
 export async function generateMetadata(): Promise<Metadata> {
   const origin = await siteOrigin();
   return {
