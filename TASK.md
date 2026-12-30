@@ -65,10 +65,10 @@ verifier 文件（测试文件＋`harness.mts`＋`global-setup.mts`＋`run.sh`�
 步骤：
 
 ```bash
-# 1) 建库（一次性）
+# 1) 建库（一次性；仅手工起开发服需要；直接跑第 4 步 verifier 可跳过 1–2 步）
 createdb -h 127.0.0.1 -p 5433 -U postgres signupkit
 
-# 2) 灌入合成数据（幂等，可重复跑）
+# 2) 灌入合成数据（幂等，可重复跑；手工起开发服时执行）
 node scripts/seed.mjs
 
 # 3) 起开发服（SESSION_SECRET 须 ≥32 字节）
@@ -82,6 +82,9 @@ bash verifier/run.sh
 
 verifier 运行期间会读写 `signupkit` 库、在 3151–3158 端口起独立服务器进程，不需要预先手动起服；
 `SESSION_SECRET` 由 verifier 自己注入（见 `verifier/harness.mts`），不污染仓库。
+`verifier/run.sh` 可在全新空库一键运行：判分编排先确保 `signupkit` 库存在，再由 `scripts/seed.mjs`
+以 `IF NOT EXISTS` 建表并灌种子，随后才清理旧哨兵、构建与判分；无需预先执行上面的 1–2 步。
+本次订单消息 #6198 的修复与全新空库复跑记录见 `evidence/fresh-empty-db/SUMMARY.md`。
 种子数据固定（`SEED=20261227`，mulberry32）：8 位主办方 / 40 场活动 / 5,000 条报名（其中 211 条 cancelled），
 容量按「已确认座位 × 1.1 + 10」回填，报名与容量永远自洽。
 
