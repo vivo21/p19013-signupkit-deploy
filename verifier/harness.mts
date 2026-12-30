@@ -1,7 +1,7 @@
 // 判分共享工具：进程编排（构建/起服/停机/信号投递）、HTTP 原始请求、数据库计数、会话签名。
 // 判分账里所有数字都在这里当场产生，测试文件只做断言。
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readlinkSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createHmac } from "node:crypto";
 import http from "node:http";
 import net from "node:net";
@@ -462,11 +462,42 @@ export function getListenerPid(port: number): number | null {
   return null;
 }
 
+// 进程的真实可执行文件（d1 用）：
+// Linux 读 /proc/<pid>/exe。Next.js 启动后会把进程标题改成 next-server (v1...)，
+// 这只改变 /proc/<pid>/comm 与 ps -o comm= 的字面值，不改变可执行文件；
+// /proc 不可读时回退 ps -p <pid> -o exe=（绝对路径）。
+// Windows 用 tasklist 取映像名；其他 POSIX 用 ps -o comm=（macOS 上为可执行文件路径）。
 export function getProcessImage(pid: number): string {
   if (process.platform === "win32") {
     const r = spawnSync("tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], { encoding: "utf8" });
     const m = /^"([^"]+)"/.exec((r.stdout ?? "").trim());
     return m ? m[1] : "";
+  }
+  if (process.platform === "linux") {
+    try {
+      const exe = readlinkSync(`/proc/${pid}/exe`, "utf8").trim();
+      if (exe) return exe;
+    } catch {
+      /* /proc 不可读时回退 ps -o exe= */
+    }
+    const r = spawnSync("ps", ["-p", String(pid), "-o", "exe="], { encoding: "utf8" });
+    const exe = (r.stdout ?? "").trim();
+    if (exe) return exe;
+  }
+  const r = spawnSync("ps", ["-p", String(pid), "-o", "comm="], { encoding: "utf8" });
+  return (r.stdout ?? "").trim();
+}
+
+// 进程标题（/proc/<pid>/comm，缺失时回退 ps -o comm=）：只用于证据对照，不能当可执行文件判定。
+export function getProcessTitle(pid: number): string {
+  if (process.platform === "win32") return "";
+  if (process.platform === "linux") {
+    try {
+      const comm = readFileSync(`/proc/${pid}/comm`, "utf8").trim();
+      if (comm) return comm;
+    } catch {
+      /* 回退 ps */
+    }
   }
   const r = spawnSync("ps", ["-p", String(pid), "-o", "comm="], { encoding: "utf8" });
   return (r.stdout ?? "").trim();
