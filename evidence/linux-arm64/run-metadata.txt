@@ -1,0 +1,44 @@
+Linux ARM64 verifier runs (GitHub Actions, repository vivo21/p19013-signupkit-deploy)
+
+Before fix (old verifier, d1 failed):
+  workflow: linux-verifier
+  run id: 52762633056
+  url: https://github.com/vivo21/p19013-signupkit-deploy/actions/runs/52762633056
+  trigger: push ci/linux-arm64 (workflow matrix pinned to old refs)
+  refs: solution-ref@8e38b9565ac79db3f6f4882714a7e9cc92d294d6
+        alt-ref@2dca0bbdd3149c7678060ace5ec725685ebee8cc
+  results: solution-ref 1 failed / 23 passed (24), d1 only; Duration 138.68s
+           alt-ref      1 failed / 23 passed (24), d1 only; Duration 128.13s
+  raw verifier logs: before_fix/verifier_solution-ref_8e38b95.log
+                     before_fix/verifier_alt-ref_2dca0bb.log
+
+After fix (new verifier, matrix of 7 branches):
+  workflow: linux-verifier
+  run id: 52764042070
+  url: https://github.com/vivo21/p19013-signupkit-deploy/actions/runs/52764042070
+  trigger: push ci/linux-arm64 (workflow matrix pinned to new refs)
+  tested refs:
+    main         6c9ecb0f160ce85ad6d3be5a9a42817d8fc88e29
+    solution-ref 78fde9450d069eebb8f0b6d98249151a1940bde2
+    alt-ref      d816cc9b8dd44135557f7eea6afbf2d510af817f
+    evade-1      545b35493943be493ee66d9dc46970b138ebd565
+    evade-2      e40cf27d27b8a09794937e9f456672358abfbe3a
+    evade-3      7df04796933272f84e69fc916bd05e584a3835a6
+    evade-shell  33ef23ed033c95b033e7e488462dd490b6fddf60
+  results:
+    main         21 failed / 3 passed (24), exit 1, Duration 42.74s
+    solution-ref 24 passed (24), exit 0, Duration 139.59s
+    alt-ref      24 passed (24), exit 0, Duration 97.82s
+    evade-1      1 failed / 23 passed (24), b1, Duration 101.27s
+    evade-2      1 failed / 23 passed (24), s1, Duration 100.65s
+    evade-3      3 failed / 21 passed (24), h2/h4/d2, Duration 99.83s
+    evade-shell  1 failed / 23 passed (24), d1 (listener pid != entry pid), Duration 97.80s
+  d1 process evidence written by the test to /tmp/p19013-verifier/d1-process.txt
+  and extracted per branch into after_fix/d1-process_<branch>.txt.
+  raw verifier logs: after_fix/verifier_<branch>_<short-sha>.log
+
+Note: the workflow file used for these runs is copied to workflow.yml for reproducibility.
+It lived on a temporary branch ci/linux-arm64 and is not part of the delivered branches.
+The independent probe step appended to the job log after the verifier is not used as
+evidence (it could not obtain the listener PID after the verifier had finished); the
+authoritative d1 evidence is the d1-process.txt emitted inside the verifier test itself.

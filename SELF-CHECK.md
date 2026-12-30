@@ -1,8 +1,9 @@
 # 自查记录（19013 · 交付前及订单消息处理）
 
-> **阅读指引（2026-12-30 · #6496 后）**：下面 §1–§7 是原交付与 #6198 当轮的历史自查记录（旧版 24 例分组
+> **阅读指引（2026-12-30 · #6657 后）**：下面 §1–§7 是原交付与 #6198 当轮的历史自查记录（旧版 24 例分组
 > build/static/origin/cookie/health/lifecycle）。订单消息 #6496 按中标原文重写了数据规模、运行/部署样例与六组 24 例判分器，
-> **当前有效结论在 §8**；§1–§7 中旧数字仅作历史留档，不再作为当前判分账。
+> 其结论在 §8；订单消息 #6657 修复 Linux ARM64 下 d1 进程识别并补环境说明/Linux 实测，**当前有效结论在 §9**。
+> §1–§8 中旧数字仅作历史留档，不再作为当前判分账（§8 的六组 24 例口径仍有效，判分代码以 §9 为准）。
 
 > 依据《交付纪律》：完成 ≠ 可提交。本文件是自查报告，交付动作（建仓/push/POST solution）须待
 > 换模型交叉验证与主人明确放行（R1）。以下所有数字均来自本次实测原始输出。
@@ -157,4 +158,91 @@ SQL 独立计数：`events=40 / organizers=3 / sessions=800 / signups=5000`。
 - **AC3 独立工程师复核记录**：需外部真实独立工程师完成，AI 不冒充、不代签。复核包与 AI 独立审查记录（非真人）在 `review/`。
 - **Docker 容器实跑**：本机 Docker 守护未运行；容器样例仅静态校验，本地以等价 `deploy/start.sh` 实跑与双实例实测代替。
 - **POSIX 真 SIGTERM / PID 1**：本机 Windows，d2–d5 使用 IPC 等价模拟；POSIX/容器上真实信号与 pid 断言未在本机实测。
+- **平台写入**：未 POST `/messages`、未 POST `/solution`、未改变订单状态；回复草稿与处理结果写在工作台任务目录。
+
+## 9. 订单消息 #6657：Linux ARM64 d1 进程识别修复（2026-12-30，当前状态）
+
+### 9.1 核实结论
+
+- 买家 #6657 反馈为真实缺陷，已复现：Linux ARM64、Node 22.24.0、PostgreSQL 17.6、ps/lsof/ss 齐备，从空库执行原版
+  `bash verifier/run.sh`，`solution-ref@8e38b95` 与 `alt-ref@2dca0bb` 均 **23/24，仅 d1 失败**，
+  报错 `监听进程 4038/4486 的映像名=next-server (v1，应为 node`。
+- 根因：旧 `verifier/harness.mts` 的 `getProcessImage` 用 `ps -o comm=` 取进程标题；Next.js 启动后把进程标题设为
+  `next-server (v1...)`，Linux `/proc/<pid>/comm` 被截断为 `next-server (v1`；真实可执行文件 `/proc/<pid>/exe` 仍是 node。
+- 买家其余已复验项（7 分支提交一致、main 92 项清单、solution-ref 迁移/种子 3/40/800/5000、8212 反代交替 8210/8211、
+  真实 PID 1 收到 SIGTERM 后约 225ms 健康检查 503、在途报名 200 且仅确认一条、另一实例仍 200、未直接构建 Dockerfile）
+  本轮未推翻；AC3 独立工程师复核按买家说明另行核实，已有材料未重复提交。
+- 平台现场（只读）：`GET /api/v1/problems/19013` 仍为 `submitted`、`rework_count=0`、`latest_delivery_status=submitted`；
+  本轮未 POST `/solution`、未 POST `/messages`、未改变订单状态。
+
+### 9.2 本轮实际改动
+
+| 文件 | 改动 |
+| --- | --- |
+| `verifier/harness.mts` | Linux 的 `getProcessImage` 改用 `/proc/<pid>/exe`（不可读回退 `ps -p <pid> -o exe=`，再兜底 `ps -o comm=`）；新增 `getProcessTitle` 仅产出进程标题证据；Windows `tasklist` / 其他 POSIX 行为保留 |
+| `verifier/drain.test.ts` | d1 断言监听 PID 真实可执行文件 basename 严格为 `node`；写出 `d1-process.txt`；POSIX 继续断言监听 PID == 入口 PID，并新增 realpath 后与 `process.execPath` 同一文件断言；Windows 断言不变 |
+| `TASK.md` | §4 补进程、端口检查工具环境说明（Linux `/proc` + procps `ps` + `lsof` 或 iproute2 `ss`；Windows `tasklist`/`netstat`；判分只认真实可执行文件） |
+| `README.md`、`EVIDENCE.md`、`SELF-CHECK.md`、`BID-ALIGNMENT.md` | 同步 #6657 修复说明、Linux ARM64 实测表、d1 进程证据与环境说明 |
+| `evidence/linux-arm64/` | 新增 `SUMMARY.md`、`environment.txt`、`run-metadata.txt`、`workflow.yml`、`before_fix/` 2 份原始日志、`after_fix/` 7 份原始日志 + 7 份 d1 进程证据 |
+| `MANIFEST.sha256` | 按最终跟踪文件重算（LF 归一化，不含自身），`sha256sum -c` 全部 OK |
+| 其余分支 | `solution-ref`/`alt-ref`/`evade-1`/`evade-2`/`evade-3`/`evade-shell` 各自 cherry-pick 同一 verifier 修复与 TASK 环境说明提交；不带 main 的文档、证据、MANIFEST |
+
+未改：业务实现、24 例数量与分组（4/4/4/3/4/5）、判分口径、依赖版本、数据模型/种子、题目范围、来源授权、已有证据与审查历史。
+
+### 9.3 实测结果（原始输出在 `evidence/linux-arm64/`）
+
+环境：GitHub Actions `ubuntu-24.04-arm`（Linux 7.0.0-1020-azure aarch64），Node v22.24.0、npm 10.9.9，
+PostgreSQL 17.6（`postgres:17.6` 容器，127.0.0.1:5433，空库 `signupkit`），`ps` procps-ng 4.0.4、`lsof` 4.95.0、`ss` iproute2-6.1.0。
+
+修复前复现（run `52762633056`）：
+
+| 分支/提交 | 结果 | 失败项 |
+| --- | --- | --- |
+| `solution-ref@8e38b95` | 1 failed / 23 passed (24)，138.68s | d1：`映像名=next-server (v1，应为 node` |
+| `alt-ref@2dca0bb` | 1 failed / 23 passed (24)，128.13s | d1：`映像名=next-server (v1，应为 node` |
+
+修复后（run `52764042070`）：
+
+| 分支/提交 | 结果 | 失败项 |
+| --- | --- | --- |
+| `main@6c9ecb0` | 21 failed / 3 passed (24)，42.74s | 绿 b3、s4、d1；其余 21 红（基线预期） |
+| `solution-ref@78fde94` | **24 passed (24)**，139.59s | 无 |
+| `alt-ref@d816cc9` | **24 passed (24)**，97.82s | 无 |
+| `evade-1@545b354` | 1 failed / 23 passed (24)，101.27s | b1 |
+| `evade-2@e40cf27` | 1 failed / 23 passed (24)，100.65s | s1 |
+| `evade-3@7df0479` | 3 failed / 21 passed (24)，99.83s | h2、h4、d2 |
+| `evade-shell@33ef23e` | 1 failed / 23 passed (24)，97.80s | d1（监听 pid=4240 != 入口 pid=4238） |
+
+d1 进程证据（例：`solution-ref` 的 `d1-process.txt`）：`platform=linux arm64`、`node=v22.24.0`、
+`entry_pid=4140`、`listener_pid=4140`、`executable=/opt/hostedtoolcache/node/22.24.0/arm64/bin/node`、
+`process_title=next-server (v1`、`exec_path=/opt/hostedtoolcache/node/22.24.0/arm64/bin/node`。
+`alt-ref` 为 3696/3696；`main` 3622/3622；`evade-1` 3885/3885；`evade-2` 3772/3772；`evade-3` 3731/3731；
+`evade-shell` 4238/4240。七分支完整文件在 `evidence/linux-arm64/after_fix/d1-process_*.txt`。
+
+本地 Windows 回归（Node v22.23.4、npm 10.9.9、Git Bash、PostgreSQL 17.6@5433、仓库本地 node_modules）：
+修复后 `solution-ref@78fde94` 运行 `bash verifier/run.sh` → exit 0、`24 passed (24)`、157.36s（任务目录
+`p19013-message-6657/evidence/local/` 保存原始输出）。
+
+### 9.4 提交与推送记录
+
+| 分支 | verifier 修复提交 | TASK 环境说明提交（最终 HEAD，除非另有文档提交） |
+| --- | --- | --- |
+| `main` | `58f2e77` | `6c9ecb0`（随后另有本轮文档/证据/MANIFEST 提交，最终 HEAD 以 `git ls-remote` 与回复为准） |
+| `solution-ref` | `0d98852` | `78fde9450d069eebb8f0b6d98249151a1940bde2` |
+| `alt-ref` | `29a360f` | `d816cc9b8dd44135557f7eea6afbf2d510af817f` |
+| `evade-1` | `f064daa` | `545b35493943be493ee66d9dc46970b138ebd565` |
+| `evade-2` | `6f03b67` | `e40cf27d27b8a09794937e9f456672358abfbe3a` |
+| `evade-3` | `14854ad` | `7df04796933272f84e69fc916bd05e584a3835a6` |
+| `evade-shell` | `1d7255e` | `33ef23ed033c95b033e7e488462dd490b6fddf60` |
+
+- 七个交付分支均普通 push（非 force）；`git ls-remote` 回读与本地一致。
+- 七分支 `verifier/` 逐字节一致（`git diff main <branch> -- verifier` 为空）；`TASK.md` 一致。
+- CI 工作流仅存在于临时分支 `ci/linux-arm64`（用于触发公共 ARM64 runner），其内容副本在 `evidence/linux-arm64/workflow.yml`；
+  临时分支不属于交付分支，验证完成后删除；GitHub Actions run 记录与仓库内原始日志保留。
+
+### 9.5 仍未完成 / 未声称事项
+
+- **AC3 独立工程师复核记录**：仍需真实独立工程师完成；本轮按买家 #6657 说明未重复提交既有材料，未伪造或代签。
+- **Docker 构建**：买家已说明未直接构建所附 Dockerfile；本轮未实际执行 Docker 构建/运行。
+- **本机 Windows 信号路径**：本机 Windows 仍用 IPC 等价模拟 SIGTERM；真实 POSIX SIGTERM/PID 1 以 Linux ARM64 CI 结果为准。
 - **平台写入**：未 POST `/messages`、未 POST `/solution`、未改变订单状态；回复草稿与处理结果写在工作台任务目录。

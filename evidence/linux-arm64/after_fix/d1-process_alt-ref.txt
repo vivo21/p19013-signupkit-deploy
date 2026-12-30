@@ -1,0 +1,7 @@
+platform=linux arm64
+node=v22.24.0
+entry_pid=3696
+listener_pid=3696
+executable=/opt/hostedtoolcache/node/22.24.0/arm64/bin/node
+process_title=next-server (v1
+exec_path=/opt/hostedtoolcache/node/22.24.0/arm64/bin/node

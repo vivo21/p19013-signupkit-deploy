@@ -25,6 +25,7 @@ verifier/                      判分器：6 个测试文件 24 例 + harness.mt
 solution/deploy.patch          参考解补丁（main → solution-ref，含 postbuild 拷贝静态资源、排空就绪语义）
 alt/fix.patch                  第二正确实现补丁（main → alt-ref，独立路径）
 evidence/bid-reconcile/        #6496 分支实跑原始输出、seed 计数、migrate、8210/8211 双实例经 8212 实测
+evidence/linux-arm64/          #6657 Linux ARM64（Node 22.24.0 / PostgreSQL 17.6）修复前复现、七分支实跑与 d1 进程证据
 evidence/evasion/              四个反例补丁（solution-ref → evade-1/2/3/shell）
 review/                        AC3 独立工程师复核包（待真人）与 AI 独立审查记录（明确非真人）
 ```
@@ -68,6 +69,26 @@ review/                        AC3 独立工程师复核包（待真人）与 AI
 
 详见 `EVIDENCE.md`、`BID-ALIGNMENT.md`、`SELF-CHECK.md`。
 
+## 订单消息 #6657：Linux ARM64 下 d1 进程识别修复（当前状态）
+
+买家在 Linux ARM64、Node 22.24.0、PostgreSQL 17.6 下复跑发现：`solution-ref@8e38b95` 与 `alt-ref@2dca0bb` 均 23/24，仅 d1 失败。
+根因是 `verifier/harness.mts` 的 `getProcessImage` 用 `ps -o comm=`（进程标题）判定 node——Next.js 启动后把标题改成
+`next-server (v1...`（`/proc/<pid>/comm` 被截断为 `next-server (v1`），而真实可执行文件 `/proc/<pid>/exe` 仍是 node。
+
+本轮修复：
+
+- `verifier/harness.mts`：Linux 改用 `/proc/<pid>/exe`（不可读时回退 `ps -p <pid> -o exe=`）读取监听进程的真实可执行文件；
+  新增 `getProcessTitle` 只把 `/proc/<pid>/comm` 写入 d1 证据，不参与判定。
+- `verifier/drain.test.ts`：d1 严格断言真实可执行文件 basename 为 node；POSIX 继续断言监听 PID == `deploy/start.sh` 入口 PID，
+  并新增断言真实可执行文件（realpath）与入口使用的 `process.execPath`（realpath）为同一文件；保留 shell 包装反例 `evade-shell`。
+- `TASK.md` §4：补齐进程、端口检查工具环境说明（Linux `/proc` + procps `ps` + `lsof` 或 iproute2 `ss`；Windows `tasklist`/`netstat`）。
+- Linux ARM64 实测（GitHub Actions，Node 22.24.0 / PostgreSQL 17.6）：`main` 21F/3P（绿 b3、s4、d1），
+  `solution-ref` 24/24，`alt-ref` 24/24，`evade-1` 23/24 红 b1，`evade-2` 23/24 红 s1，`evade-3` 21/24 红 h2/h4/d2，
+  `evade-shell` 23/24 红 d1（监听 pid 4240 != 入口 pid 4238）。完整原始输出与 d1 进程证据见 `evidence/linux-arm64/`。
+- 修复提交：`main` `58f2e77`（随后 `6c9ecb0` 补 TASK 环境说明，及文档/证据提交）；`solution-ref` `78fde94`、`alt-ref` `d816cc9`、
+  `evade-1` `545b354`、`evade-2` `e40cf27`、`evade-3` `7df0479`、`evade-shell` `33ef23e`。七分支 `verifier/` 与 `TASK.md` 逐字节一致。
+- AC3 独立工程师复核仍待外部真人完成；本轮未重复提交既有 AC3 材料，未声称任何真人复核或签字。
+
 ## 快速跑通（本机，PostgreSQL 须在 127.0.0.1:5433）
 
 全新空库一键入口（库不存在或 0 表均可；无需手动建库、建表或 seed）：
@@ -88,6 +109,8 @@ node scripts/proxy.mjs --port 8212 --upstreams 127.0.0.1:8210,127.0.0.1:8211 --s
 
 判分器会依次在 3151–3159 端口起停实例，全部串行（单实例锁约束），
 判分账约 2–4 分钟；`SESSION_SECRET` 由 `verifier/harness.mts` 注入，不污染仓库。
+Linux 上 verifier 的进程/端口检查还需要可读 `/proc`、procps 的 `ps`，以及 `lsof` 或 iproute2 的 `ss`
+（Debian/Ubuntu：`apt-get install -y procps lsof iproute2`）；Windows 使用系统自带 `tasklist`/`netstat`。详见 `TASK.md` §4。
 
 ## 验收标准 ↔ 证据
 

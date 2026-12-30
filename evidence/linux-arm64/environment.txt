@@ -1,0 +1,13 @@
+GitHub Actions linux-verifier runs · 2026-12-30
+Runner: ubuntu-24.04-arm (public ARM64 runner), fresh VM per matrix job
+uname: Linux runnervm0bzw9 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:19:17 UTC 2026 aarch64 aarch64 aarch64 GNU/Linux
+Node: v22.24.0 (actions/setup-node@v4, node-version: 22.24.0)
+npm: 10.9.9
+PostgreSQL: 17.6 (Debian 17.6-2.pgdg13+1) on aarch64-unknown-linux-gnu (service container image postgres:17.6, 0.0.0.0:5433 -> 5432, POSTGRES_DB=signupkit)
+ps: ps from procps-ng 4.0.4
+lsof: revision 4.95.0
+ss: ss utility, iproute2-6.1.0
+git: 2.56.1
+tools installed in every job: apt-get install -y lsof iproute2 procps
+npm install: npm ci --no-audit --no-fund
+database state: container creates empty database signupkit (0 tables); no manual migrate/seed; globalSetup creates/seeds via scripts/seed.mjs, then runs bash verifier/run.sh

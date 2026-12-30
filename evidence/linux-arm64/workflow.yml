@@ -1,0 +1,112 @@
+name: linux-verifier
+on:
+  push:
+    branches: [ci/linux-arm64]
+  workflow_dispatch:
+    inputs:
+      refs:
+        description: JSON array of label/ref objects
+        required: true
+        default: '[{"label":"main","ref":"6c9ecb0f160ce85ad6d3be5a9a42817d8fc88e29"},{"label":"solution-ref","ref":"78fde9450d069eebb8f0b6d98249151a1940bde2"},{"label":"alt-ref","ref":"d816cc9b8dd44135557f7eea6afbf2d510af817f"},{"label":"evade-1","ref":"545b35493943be493ee66d9dc46970b138ebd565"},{"label":"evade-2","ref":"e40cf27d27b8a09794937e9f456672358abfbe3a"},{"label":"evade-3","ref":"7df04796933272f84e69fc916bd05e584a3835a6"},{"label":"evade-shell","ref":"33ef23ed033c95b033e7e488462dd490b6fddf60"}]'
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: verify-${{ matrix.label }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.refs || '[{"label":"main","ref":"6c9ecb0f160ce85ad6d3be5a9a42817d8fc88e29"},{"label":"solution-ref","ref":"78fde9450d069eebb8f0b6d98249151a1940bde2"},{"label":"alt-ref","ref":"d816cc9b8dd44135557f7eea6afbf2d510af817f"},{"label":"evade-1","ref":"545b35493943be493ee66d9dc46970b138ebd565"},{"label":"evade-2","ref":"e40cf27d27b8a09794937e9f456672358abfbe3a"},{"label":"evade-3","ref":"7df04796933272f84e69fc916bd05e584a3835a6"},{"label":"evade-shell","ref":"33ef23ed033c95b033e7e488462dd490b6fddf60"}]') }}
+    services:
+      postgres:
+        image: postgres:17.6
+        ports:
+          - 5433:5432
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: clawhunt123
+          POSTGRES_DB: signupkit
+        options: >-
+          --health-cmd "pg_isready -U postgres -d signupkit"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.24.0
+      - name: Install process and port tools (ps, lsof, ss)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lsof iproute2 procps
+      - name: Environment
+        run: |
+          uname -a
+          echo "node=$(node -v) npm=$(npm -v)"
+          ps --version | head -1
+          lsof -v 2>&1 | grep -E 'revision|version' | head -2 || true
+          ss -V
+          echo "git_head=$(git rev-parse HEAD)"
+          echo "ref_name=$(git rev-parse --abbrev-ref HEAD)"
+          echo "workflow_ref=$GITHUB_REF_NAME"
+      - name: Wait for PostgreSQL 17.6 on 5433
+        run: |
+          for i in $(seq 1 60); do
+            if (echo > /dev/tcp/127.0.0.1/5433) >/dev/null 2>&1; then echo "pg port ready"; exit 0; fi
+            sleep 2
+          done
+          echo "pg port not ready"; exit 1
+      - name: npm ci
+        run: npm ci --no-audit --no-fund
+      - name: Run verifier from empty database
+        run: |
+          set -o pipefail
+          bash verifier/run.sh 2>&1 | tee verifier.log
+      - name: d1 process evidence (ps comm vs /proc exe)
+        if: always()
+        run: |
+          echo '--- verifier d1-process.txt ---'
+          cat /tmp/p19013-verifier/d1-process.txt 2>/dev/null || echo 'd1-process.txt not found'
+          echo '--- independent live probe: deploy/start.sh on 3199 ---'
+          set +e
+          rm -rf .run
+          PORT=3199 HOSTNAME=127.0.0.1 DATABASE_URL=postgres://postgres:clawhunt123@127.0.0.1:5433/signupkit SESSION_SECRET=clawhunt-verifier-session-secret-0123456789abcdef bash deploy/start.sh > /tmp/diag-start.log 2>&1 &
+          ENTRY=$!
+          echo "entry_pid=$ENTRY"
+          PID=""
+          for i in $(seq 1 40); do
+            PID=$(lsof -t -iTCP:3199 -sTCP:LISTEN | head -1)
+            if [ -n "$PID" ]; then break; fi
+            sleep 1
+          done
+          echo "listener_pid=$PID"
+          if [ -n "$PID" ]; then
+            echo -n "ps_comm="; ps -p "$PID" -o comm=
+            echo -n "ps_exe="; ps -p "$PID" -o exe=
+            echo -n "ps_pid="; ps -p "$PID" -o pid=
+            echo -n "ps_ppid="; ps -p "$PID" -o ppid=
+            echo -n "proc_exe="; readlink "/proc/$PID/exe"
+            echo -n "proc_comm="; cat "/proc/$PID/comm"
+            echo -n "proc_cmdline="; tr '\0' ' ' < "/proc/$PID/cmdline"; echo
+            echo "--- ss -ltnp match ---"
+            ss -ltnp | grep ":3199 " || true
+          fi
+          kill -TERM "$PID" 2>/dev/null
+          sleep 3
+          kill -9 "$PID" 2>/dev/null
+          echo '--- start log tail ---'
+          tail -5 /tmp/diag-start.log
+          exit 0
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verifier-${{ matrix.label }}
+          path: verifier.log
+          if-no-files-found: ignore
