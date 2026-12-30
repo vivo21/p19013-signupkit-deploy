@@ -20,7 +20,7 @@ export default function SignupForm({ slug, disabled }: { slug: string; disabled:
         body: JSON.stringify({ slug, name, email, seats: Number(seats) })
       });
       const data = await res.json().catch(() => ({}));
-      if (res.status === 201) {
+      if (res.ok) {
         setMsg(`报名成功：${data.name}（${data.seats} 座）`);
         setName("");
         setEmail("");

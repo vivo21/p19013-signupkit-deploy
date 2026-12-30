@@ -430,3 +430,86 @@ export function readFileIfExists(p: string): string | null {
     return null;
   }
 }
+
+// ---- 进程身份与端口归属（d1：一号进程必须是 node，而不是包了一层的 shell）----
+
+function netstatLines(): string[] {
+  const r = spawnSync("netstat", ["-ano", "-p", "tcp"], { encoding: "utf8" });
+  return (r.stdout ?? "").split(/\r?\n/);
+}
+
+export function getListenerPid(port: number): number | null {
+  if (process.platform === "win32") {
+    for (const line of netstatLines()) {
+      if (!/LISTENING/i.test(line)) continue;
+      const cols = line.trim().split(/\s+/);
+      const local = cols[1] ?? "";
+      if (!local.endsWith(`:${port}`)) continue;
+      const pid = Number.parseInt(cols[cols.length - 1] ?? "", 10);
+      if (Number.isInteger(pid) && pid > 0) return pid;
+    }
+    return null;
+  }
+  const lsof = spawnSync("lsof", ["-t", `-iTCP:${port}`, "-sTCP:LISTEN"], { encoding: "utf8" });
+  const first = (lsof.stdout ?? "").trim().split(/\s+/)[0];
+  if (first && /^\d+$/.test(first)) return Number.parseInt(first, 10);
+  const ss = spawnSync("ss", ["-ltnp"], { encoding: "utf8" });
+  for (const line of (ss.stdout ?? "").split(/\r?\n/)) {
+    if (!line.includes(`:${port} `)) continue;
+    const m = /pid=(\d+)/.exec(line);
+    if (m) return Number.parseInt(m[1], 10);
+  }
+  return null;
+}
+
+export function getProcessImage(pid: number): string {
+  if (process.platform === "win32") {
+    const r = spawnSync("tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], { encoding: "utf8" });
+    const m = /^"([^"]+)"/.exec((r.stdout ?? "").trim());
+    return m ? m[1] : "";
+  }
+  const r = spawnSync("ps", ["-p", String(pid), "-o", "comm="], { encoding: "utf8" });
+  return (r.stdout ?? "").trim();
+}
+
+// 可开关的 TCP 网关：用来模拟「依赖先不可用、随后就绪」的启动过程。
+export async function startTcpForwarder(
+  listenPort: number,
+  targetPort: number,
+  targetHost = "127.0.0.1"
+): Promise<{ close: () => Promise<void> }> {
+  const sockets = new Set<net.Socket>();
+  const srv = net.createServer((client) => {
+    const up = net.connect({ host: targetHost, port: targetPort });
+    sockets.add(client);
+    sockets.add(up);
+    const cleanup = () => {
+      sockets.delete(client);
+      sockets.delete(up);
+    };
+    client.on("error", cleanup);
+    up.on("error", cleanup);
+    client.on("close", () => {
+      cleanup();
+      up.destroy();
+    });
+    up.on("close", () => {
+      cleanup();
+      client.destroy();
+    });
+    client.pipe(up);
+    up.pipe(client);
+  });
+  await new Promise<void>((resolve, reject) => {
+    srv.once("error", reject);
+    srv.listen(listenPort, "127.0.0.1", () => resolve());
+  });
+  return {
+    close: () =>
+      new Promise<void>((resolve) => {
+        for (const s of sockets) s.destroy();
+        sockets.clear();
+        srv.close(() => resolve());
+      })
+  };
+}

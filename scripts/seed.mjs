@@ -1,4 +1,4 @@
-// 合成数据种子：8 位主办方、40 场活动、5,000 条报名（SEED=20261227 可复现）。
+// 合成数据种子：3 位主办方、40 场活动、800 个场次、5,000 条报名（SEED=20261227 可复现）。
 // 幂等：先建表（IF NOT EXISTS）再清空重灌。凭据走环境变量，默认指向本机 5433。
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -26,12 +26,7 @@ const pad = (n, w) => String(n).padStart(w, "0");
 const ORGANIZERS = [
   { email: "ops@signupkit.test", name: "运营一组" },
   { email: "events@signupkit.test", name: "活动策划" },
-  { email: "community@signupkit.test", name: "社群运营" },
-  { email: "campus@signupkit.test", name: "校园合作" },
-  { email: "city@signupkit.test", name: "城市站" },
-  { email: "night@signupkit.test", name: "夜场组" },
-  { email: "family@signupkit.test", name: "亲子组" },
-  { email: "tech@signupkit.test", name: "技术组" }
+  { email: "community@signupkit.test", name: "社群运营" }
 ];
 
 const CITIES = ["上海", "杭州", "苏州", "南京", "成都", "武汉", "深圳", "北京"];
@@ -52,7 +47,7 @@ const client = new pg.Client({
 
 await client.connect();
 await client.query(ddl);
-await client.query("TRUNCATE signups, events, organizers RESTART IDENTITY CASCADE");
+await client.query("TRUNCATE signups, sessions, events, organizers RESTART IDENTITY CASCADE");
 
 for (const o of ORGANIZERS) {
   await client.query("INSERT INTO organizers(email, name) VALUES ($1, $2)", [o.email, o.name]);
@@ -135,14 +130,29 @@ await client.query(`
      SET capacity = COALESCE(sub.seats, 0) + GREATEST(10, CEIL(COALESCE(sub.seats, 0) * 0.1)::int)
     FROM (SELECT event_id, sum(seats)::int AS seats FROM signups WHERE status = 'confirmed' GROUP BY event_id) sub
    WHERE sub.event_id = e.id`);
+
+// 800 个场次：每场活动 20 个时段（沿用活动容量，按 45 分钟一场排开）。
+const SESSIONS_PER_EVENT = 20;
+for (const e of events) {
+  for (let s = 1; s <= SESSIONS_PER_EVENT; s++) {
+    const sessionStart = new Date(new Date(e.starts_at).getTime() + (s - 1) * 45 * 60000);
+    await client.query(
+      "INSERT INTO sessions(event_id, seq, title, starts_at, capacity) VALUES ($1,$2,$3,$4,$5)",
+      [e.id, s, `${e.title}·第 ${s} 场`, sessionStart.toISOString(), e.capacity]
+    );
+  }
+}
+
 const ev = await client.query("SELECT count(*)::int AS n, coalesce(sum(capacity),0)::int AS cap FROM events");
 const su = await client.query("SELECT count(*)::int AS n, coalesce(sum(seats),0)::int AS seats, count(*) FILTER (WHERE status='cancelled')::int AS cancelled FROM signups");
 const org = await client.query("SELECT count(*)::int AS n FROM organizers");
+const sess = await client.query("SELECT count(*)::int AS n FROM sessions");
 console.log(
   JSON.stringify({
     seed: SEED,
     organizers: org.rows[0].n,
     events: ev.rows[0].n,
+    sessions: sess.rows[0].n,
     capacity_sum: ev.rows[0].cap,
     signups: su.rows[0].n,
     seats_sum: su.rows[0].seats,

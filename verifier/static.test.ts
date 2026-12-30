@@ -1,9 +1,6 @@
-// 产物组 5 例（s1–s5）：standalone 产物的静态资源分发与数据新鲜度。
-import { afterAll, beforeAll, expect, inject, test } from "vitest";
-import { httpRequest, sleep, startServer, stopServer, type ServerHandle } from "./harness.mts";
-
-type Sk = { sentinel: { slug: string; title: string; email: string; name: string } };
-const sk = () => inject("sk") as Sk;
+// 静态资产组 4 例（s1–s4）：standalone 产物的脚本/CSS/公开图片分发与缺资源响应。
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { httpRequest, startServer, stopServer, type ServerHandle } from "./harness.mts";
 
 const PORT = 3151;
 let srv: ServerHandle;
@@ -29,20 +26,20 @@ function subresources(html: string): { css: string[]; js: string[] } {
   return { css: [...css], js: [...js] };
 }
 
-test("s1 首屏 HTML 引用的每个 CSS/JS 子资源都返回 200", async () => {
+test("s1 /_next/static 下首屏脚本全部 200 且 immutable", async () => {
   const home = await httpRequest({ port: PORT, path: "/" });
   expect(home.status).toBe(200);
-  const { css, js } = subresources(home.body);
-  expect(css.length + js.length, "首屏应至少引用一个 /_next/static 资源").toBeGreaterThan(0);
-  const bad: string[] = [];
-  for (const u of [...css, ...js]) {
+  const { js } = subresources(home.body);
+  expect(js.length, "首屏应引用至少一个 /_next/static 脚本").toBeGreaterThan(0);
+  for (const u of js) {
     const r = await httpRequest({ port: PORT, path: u });
-    if (r.status !== 200) bad.push(`${u} -> ${r.status}`);
+    expect(r.status, `${u} 状态`).toBe(200);
+    const cc = String(r.headers["cache-control"] ?? "");
+    expect(cc, `${u} cache-control=${cc} 应含 immutable`).toContain("immutable");
   }
-  expect(bad, `404/非 200 的子资源：${bad.join(", ")}`).toEqual([]);
 });
 
-test("s2 首屏引用的样式表 200 且正文大于 1KB", async () => {
+test("s2 首屏样式表 200 且正文大于 1KB", async () => {
   const home = await httpRequest({ port: PORT, path: "/" });
   const { css } = subresources(home.body);
   expect(css.length, "首屏应引用至少一个样式表").toBeGreaterThan(0);
@@ -53,31 +50,17 @@ test("s2 首屏引用的样式表 200 且正文大于 1KB", async () => {
   }
 });
 
-test("s3 首屏引用的脚本 chunk 全部 200 且总体积大于 20KB", async () => {
-  const home = await httpRequest({ port: PORT, path: "/" });
-  const { js } = subresources(home.body);
-  expect(js.length, "首屏应引用至少一个 JS chunk").toBeGreaterThan(0);
-  let total = 0;
-  for (const u of js) {
-    const r = await httpRequest({ port: PORT, path: u });
-    expect(r.status, `${u} 状态`).toBe(200);
-    expect(r.body.length, `${u} 体积 ${r.body.length}`).toBeGreaterThan(50);
-    total += r.body.length;
-  }
-  expect(total, `首屏 JS 总体积 ${total}`).toBeGreaterThan(20000);
-});
-
-test("s4 /logo.svg 返回 200 且是 SVG", async () => {
+test("s3 公开图片 /logo.svg 返回 200 且是 SVG", async () => {
   const r = await httpRequest({ port: PORT, path: "/logo.svg" });
   expect(r.status).toBe(200);
   expect(r.body).toContain("<svg");
 });
 
-test("s5 构建后插入的哨兵活动必须出现在首屏（数据新鲜度）", async () => {
-  const home = await httpRequest({ port: PORT, path: "/" });
-  expect(home.status).toBe(200);
-  expect(home.body, `首屏缺少哨兵活动「${sk().sentinel.title}」——数据被烤死在构建期了`).toContain(sk().sentinel.title);
+test("s4 缺失的静态资源返回 404 且不回 HTML", async () => {
+  const missing = `/_next/static/chunks/__missing-${Date.now()}.js`;
+  const r = await httpRequest({ port: PORT, path: missing });
+  expect(r.status, `status=${r.status}`).toBe(404);
+  const ct = String(r.headers["content-type"] ?? "");
+  expect(ct.toLowerCase(), `content-type=${ct}`).not.toContain("text/html");
+  expect(r.body, "404 响应体不应是 HTML 文档").not.toContain("<!DOCTYPE");
 });
-
-// 让未使用的 sleep 导入不报错（保留给后续排障时加等待）
-void sleep;

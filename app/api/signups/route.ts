@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
     await client.query("COMMIT");
     return NextResponse.json(
       { id: ins.rows[0].id, event_id: ev.id, name, email, seats, status: "confirmed" },
-      { status: 201 }
+      { status: 200 }
     );
   } catch (err) {
     await client.query("ROLLBACK").catch(() => undefined);
