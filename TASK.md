@@ -63,7 +63,7 @@ verifier 文件（6 个测试文件＋`harness.mts`＋`global-setup.mts`＋`run.
 ## 4. 环境要求与启动步骤
 
 - Node.js v22（需 ≥ 20，`fetch`、`node:crypto` 与 standalone 输出均依赖）；npm 10
-- PostgreSQL 17.6（本地 `127.0.0.1:5433`；库名 `signupkit`，测试凭据为本地测试值，例如 `postgres / clawhunt123`）
+- PostgreSQL 17.6（本地 `127.0.0.1:5433`；库名 `signupkit`；测试口令从本机环境变量或口令文件读取，不写进题面与交付正文）
 - Windows / Linux 均可；verifier 用 `npm run build` 的 shell 语义，不依赖特定 OS 命令
 
 步骤（独立迁移入口 + 种子 + 构建 + 双实例 + Node 反代）：
@@ -81,11 +81,11 @@ npm ci && npm run build
 
 # 4) 两实例（同一台机器上请放在各自工作目录/容器里，各自持有 .run/signupkit.pid）
 #    实例 A（端口 8210）
-DATABASE_URL="postgres://postgres:clawhunt123@127.0.0.1:5433/signupkit" \
+DATABASE_URL="postgres://postgres:<本地测试口令>@127.0.0.1:5433/signupkit" \
 SESSION_SECRET="至少32字节的本地开发值-please-change-me" PORT=8210 HOSTNAME=127.0.0.1 \
   node server.mjs
 #    实例 B（端口 8211，另起一个工作目录或容器）
-DATABASE_URL="postgres://postgres:clawhunt123@127.0.0.1:5433/signupkit" \
+DATABASE_URL="postgres://postgres:<本地测试口令>@127.0.0.1:5433/signupkit" \
 SESSION_SECRET="至少32字节的本地开发值-please-change-me" PORT=8211 HOSTNAME=127.0.0.1 \
   node server.mjs
 
@@ -160,7 +160,8 @@ Windows 上 `signal-host.mjs` 以 IPC 触发 `process.emit("SIGTERM")`（与旧�
 - 只考「单机 standalone + TLS 终结反代」部署路径；多容器编排、CDN、零停机滚动发布不在范围。双实例样例为同一台机器上的两个独立工作目录/容器，经 Node 反代桩 8212 轮询；不含真实域名、证书与云主机，https 以协议头模拟。
 - 不改认证体系（保持 HMAC Cookie），不引入 ORM / 新依赖；修复必须保留既有路由、接口响应字段与数据契约。
   `sid` Cookie 的精确格式为 `${org_id}.${hex(HMAC-SHA256(SESSION_SECRET, "organizer:" + org_id)) 的前 32 位}`
-  （p 组 / h 组用例按此格式直接构造会话 Cookie，登录接口下发的 Cookie 也被同一实现校验；换格式视为破坏既有契约）。
+  （p 组通过真实 `POST /api/auth/login` 取回 sid，再校验 Cookie 的 `HttpOnly` / `Secure` / `SameSite=Lax`、跳转与后台可达；
+  h 组不使用 sid；`harness.mts` 保留 `signOrganizer` 工具函数，当前 24 例未直接调用它；换 Cookie 格式视为破坏既有契约）。
 - 报名接口成功状态码为 200（JSON 字段不变），表单按成功状态处理；这是本次按竞标原文「在途报名请求返回 200」对齐的结果。
 - 对外地址的推导口径：请求带 `X-Forwarded-Host` 时用它，否则用 `Host`；协议看 `X-Forwarded-Proto`，否则看请求自身协议；
   配置了 `PUBLIC_ORIGIN` 时以它为准（去掉末尾斜杠）。重定向 `Location` 允许相对路径（`/login`、`/admin/signups`）或与请求同源的绝对地址。
