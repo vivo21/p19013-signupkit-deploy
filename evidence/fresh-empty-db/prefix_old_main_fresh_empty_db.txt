@@ -1,0 +1,33 @@
+ RUN  v2.1.8 D:/ClawHunt/deliverables/p19013-signupkit-deploy
+
+
+ Test Files  no tests
+      Tests  no tests
+   Start at  16:57:46
+   Duration  684ms (transform 67ms, setup 0ms, collect 0ms, tests 0ms, environment 0ms, prepare 0ms)
+
+
+⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯
+error: relation "signups" does not exist
+ ❯ node_modules/pg/lib/client.js:535:17
+ ❯ process.processTicksAndRejections node:internal/process/task_queues:103:5
+ ❯ Module.adminQuery verifier/harness.mts:365:15
+    363| }
+    364| 
+    365| export function forceKillAll(): void {
+       |               ^
+    366|   for (const h of liveServers) {
+    367|     try {
+ ❯ Object.setup verifier/global-setup.mts:10:3
+ ❯ WorkspaceProject.initializeGlobalSetup node_modules/vitest/dist/chunks/cli-api.C2yC_ESk.js:9906:24
+ ❯ Vitest.initializeGlobalSetup node_modules/vitest/dist/chunks/cli-api.C2yC_ESk.js:10774:7
+ ❯ node_modules/vitest/dist/chunks/cli-api.C2yC_ESk.js:10796:7
+ ❯ Vitest.runFiles node_modules/vitest/dist/chunks/cli-api.C2yC_ESk.js:10820:12
+ ❯ Vitest.start node_modules/vitest/dist/chunks/cli-api.C2yC_ESk.js:10662:7
+ ❯ startVitest node_modules/vitest/dist/chunks/cli-api.C2yC_ESk.js:11828:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 106, severity: 'ERROR', code: '42P01', detail: undefined, hint: undefined, position: '13', internalPosition: undefined, internalQuery: undefined, where: undefined, schema: undefined, table: undefined, column: undefined, dataType: undefined, constraint: undefined, file: 'parse_relation.c', line: '1452', routine: 'parserOpenTable' }
+
+
+

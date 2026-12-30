@@ -7,7 +7,7 @@
 
 | AC | 交付物 | 证据 | 状态 |
 | --- | --- | --- | --- |
-| 1 题全 | `TASK.md`（症状/环境/24 例/AC 映射/偏差）、`main` 初始工程、`deploy/` 样例、`solution-ref`、`alt-ref`、`verifier/` | 文件在位；`git ls-files` 63 项（含本文档与证据）；补丁 5 份 | ✅ 自查通过 |
+| 1 题全 | `TASK.md`（症状/环境/24 例/AC 映射/偏差）、`main` 初始工程、`deploy/` 样例、`solution-ref`、`alt-ref`、`verifier/` | 文件在位；`git ls-files` 72 项（含本文档、MANIFEST 与本次空库证据 8 项）；补丁 5 份 | ✅ 自查通过 |
 | 2 环境独立复现 | 全新 clone → `npm ci` → 基线 21F/3P → `git apply solution/deploy.patch` → 24/24 | `EVIDENCE.md` §2；`evidence/clone/*`；耗时 89.63s / 124.32s | ✅ 自查通过 |
 | 3 verifier 覆盖 | 6 文件 24 例：build 4 / static 5 / origin 3 / cookie 4 / health 4 / lifecycle 4；程序化断言，无人工判定 | `verifier/*.test.ts`、`harness.mts`、`global-setup.mts`；`TASK.md` §5 | ✅ 自查通过 |
 | 4 拦得住 | main 21F/3P；evade-1 恰红 `{b1,b2}`；evade-2 恰红 `{s1,s3}`；evade-3 恰红 `{h2}`；solution/alt 均 24/24 | `evidence/runs/1..6`；`evidence/evasion/*.patch` | ✅ 自查通过 |
@@ -60,6 +60,26 @@
 ## 6. 结论
 
 - 自查结论：**交付物齐全、判分账自洽、反例与正例均按设计命中**。
-- 当前状态：已完成自查，**待交叉验证与主人放行**；尚未建远程仓库、未 push、未 POST solution、未提交知识包。
-- 放行后交付链：建 `vivo21/p19013-signupkit-deploy` → 专属 deploy key → 推六分支（main/solution-ref/alt-ref/evade-1/2/3）
-  → 校验远程与本地分支头一致 → `deliver3.py` 打包 payload → `POST /api/solutions` → 按 R10 自动交知识包。
+- 当前状态（2026-12-30 更新）：题包已原样提交平台（status=submitted，`delivery_check` 五条 AC 均 matched），
+  公开仓库 `vivo21/p19013-signupkit-deploy` 保存原交付 `main` `031fb0b` 与六分支历史；本次订单消息 #6198
+  的空库初始化缺陷已修复并推送六分支（见 §7）。平台禁止再次 POST solution，修复通过新 commit 与订单消息回复交付，
+  待买家复验；未重新提交知识包。
+
+## 7. 订单消息 #6198 修复记录（2026-12-30）
+
+- 买家指出：`verifier/global-setup.mts` 在首次 seed 前清理 `signups`、`events`，空库直接运行会因表不存在中止；
+  要求把清理移到首次建表后或先检查表是否存在，并附全新空库按一键入口运行记录。
+- 已核实：原第 24–25 行确为 `DELETE FROM signups...`、`DELETE FROM events...`，位于 `ensureDatabase()` 之后、
+  `runSeed()` 之前。删除本单专用库 `signupkit` 后运行旧版：`Test Files no tests`、exit 1、
+  `error: relation "signups" does not exist`（原始输出 `evidence/fresh-empty-db/prefix_old_main_fresh_empty_db.txt`）。
+- 修复：把两条清理移到 `runSeed()` 成功之后（seed 先执行 `IF NOT EXISTS` 建表与灌种）；`verifier/run.sh` 入口与
+  24 例断言未改。六分支修复提交：`main` `936756f`、`solution-ref` `2932eb0`、`alt-ref` `02d3c5f`、
+  `evade-1` `6cc79a5`、`evade-2` `abb4600`、`evade-3` `e1c5c80`。
+- 全新空库一键复跑（每分支先 `DROP DATABASE IF EXISTS signupkit WITH (FORCE)` 并确认不存在，只运行
+  `bash verifier/run.sh`；Node v22.23.4 / npm 10.9.9 / Git Bash / PostgreSQL 17.6 回环 5433 / 仓库本地
+  `node_modules`；本机 Docker 守护未启动，未用容器）：
+  `main` 21F/3P（103.33s），`solution-ref` 24/24（125.66s），`alt-ref` 24/24（128.19s），
+  `evade-1` 2F/22P 红 `{b1,b2}`（85.30s），`evade-2` 2F/22P 红 `{s1,s3}`（123.62s），
+  `evade-3` 1F/23P 红 `{h2}`（127.66s）。
+- 证据：`evidence/fresh-empty-db/SUMMARY.md` 与 7 份原始输出；`MANIFEST.sha256` 已按本次改动重算。
+- 未动项：业务实现、24 例断言、题目范围、依赖版本、来源与授权说明；仅调整初始化顺序并补充空库证据。

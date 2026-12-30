@@ -3,7 +3,7 @@
 | # | 验收标准（工单原文） | 对应证据 |
 | --- | --- | --- |
 | 1 | 一道完整的「Next.js 全栈·部署排障」题：任务说明、初始 workspace、参考解、verifier 齐全 | `TASK.md`（六类症状 + 24 例口径 + AC 映射 + 偏差声明）；`main`（初始 workspace，六类缺陷在位）；`solution-ref` 分支与 `solution/deploy.patch`（参考解）；`alt-ref` 分支与 `alt/fix.patch`（第二正确实现）；`verifier/`（6 文件 24 例 + `run.sh`）；`deploy/`（nginx/systemd/env 样例） |
-| 2 | 环境能独立启动并稳定复现 | §2 全新克隆台账：`evidence/clone/npm_ci.txt`（exit 0，93 包 17s）→ 基线 `evidence/clone/baseline_main.txt`（21 failed / 3 passed，89.63s）→ `git apply solution/deploy.patch` → `evidence/clone/solution_patch.txt`（24 passed，124.32s）；`evidence/versions.txt`（Node 22.23.4 / npm 10.9.9 / PG 17.6）；`evidence/seed.json` |
+| 2 | 环境能独立启动并稳定复现 | §2 全新克隆台账：`evidence/clone/npm_ci.txt`（exit 0，93 包 17s）→ 基线 `evidence/clone/baseline_main.txt`（21 failed / 3 passed，89.63s）→ `git apply solution/deploy.patch` → `evidence/clone/solution_patch.txt`（24 passed，124.32s）；§2.1 全新空库一键入口六分支复跑（`evidence/fresh-empty-db/`）；`evidence/versions.txt`（Node 22.23.4 / npm 10.9.9 / PG 17.6）；`evidence/seed.json` |
 | 3 | verifier 由工程师独立设计复核，覆盖功能与回归，含正确性检查，适用时含性能/交互 | `TASK.md` §5：六组正交断言 b（构建边界 4）+ static（产物分发与数据新鲜度 5）+ origin（对外地址推导 3）+ cookie（安全属性与后台可达 4）+ health（探活/降级/守卫/登录流 4）+ lifecycle（锁/二次启动/SIGTERM/排空 4）；设计动机与反例见 `trajectory.md`；机制说明见 §4 |
 | 4 | 不完整实现与规避测试不通过；不同正确实现均通过 | §1 判分账：main 21 failed / 3 passed；solution-ref 24/24；alt-ref 24/24；evade-1 2F/22P 恰红 `{b1,b2}`；evade-2 2F/22P 恰红 `{s1,s3}`；evade-3 1F/23P 恰红 `{h2}`；原始输出 `evidence/runs/1..6`；规避补丁 `evidence/evasion/evade-N.patch` |
 | 5 | 附来源与授权说明 | `SOURCES.md`（自写声明、合成数据公式、虚构凭证、许可证当场回读表、外部素材清单） |
@@ -32,13 +32,32 @@
 - 补丁后判分：`Tests 24 passed (24)`，Duration 124.32s（`evidence/clone/solution_patch.txt`）。
 - 结论：**克隆内两组数字与仓库内逐项一致（21F/3P、24P）**，独立环境可复现。
 
+## 2.1 全新空库一键运行复验（订单消息 #6198，2026-12-30）
+
+- 买家 #6198 指出：旧 `verifier/global-setup.mts` 在首次 `seed` 建表前执行 `DELETE FROM signups/events`，
+  空库直接运行会以 `relation "signups" does not exist` 中止。修复前在删除本单专用库 `signupkit`
+  后复现：`Test Files no tests`、exit 1，原始输出 `evidence/fresh-empty-db/prefix_old_main_fresh_empty_db.txt`。
+- 修复：`verifier/global-setup.mts` 把两条哨兵清理移到 `runSeed()` 成功返回之后（此时 `IF NOT EXISTS`
+  建表与灌种已完成）；`verifier/run.sh` 入口与 24 例断言未改。六分支同一修复提交：
+  `main` `936756f`、`solution-ref` `2932eb0`、`alt-ref` `02d3c5f`、`evade-1` `6cc79a5`、
+  `evade-2` `abb4600`、`evade-3` `e1c5c80`。
+- 复跑环境：Node v22.23.4、npm 10.9.9、Git Bash、PostgreSQL 17.6（回环 127.0.0.1:5433）、仓库本地
+  `node_modules`；本机 Docker 守护未启动，使用本机 Node 22.23.4 直接运行。每一分支都先执行
+  `DROP DATABASE IF EXISTS signupkit WITH (FORCE)` 并确认 `signupkit_db_exists: 0`，不手动建库、
+  不手动建表、不手动 seed，只运行 `bash verifier/run.sh`。
+- 复跑结果：`main` 21F/3P（103.33s，exit 1，基线预期）；`solution-ref` 24/24（125.66s，exit 0）；
+  `alt-ref` 24/24（128.19s，exit 0）；`evade-1` 2F/22P 恰红 `{b1,b2}`（85.30s）；
+  `evade-2` 2F/22P 恰红 `{s1,s3}`（123.62s）；`evade-3` 1F/23P 恰红 `{h2}`（127.66s）。
+  汇总与逐文件原始输出见 `evidence/fresh-empty-db/SUMMARY.md` 及 `fresh_empty_db_*.txt`。
+- 结论：**全新空库一键入口已可用，两套正确实现各 24/24，基线与三类规避的判分账保持不变。**
+
 ## 3. 环境与数据台账
 
 - 环境（`evidence/versions.txt`）：node v22.23.4、npm 10.9.9、git 2.55.0.windows.3、
   PostgreSQL 17.6 (x86_64-windows, compiled by msvc-19.44.35213, 64-bit)。
 - 种子（`evidence/seed.json`）：`{"seed":20261227,"organizers":8,"events":40,"capacity_sum":6789,"signups":5000,"seats_sum":6424,"cancelled":211}`；
   重复执行输出逐字节一致（幂等：`DROP/CREATE` 清空重灌 + `setval` 修序列）。
-- verifier 每次运行自行建库（`ensureDatabase`）、清哨兵、重灌种子、清 `.next`/`.run`，
+- verifier 每次运行自行建库（`ensureDatabase`）；随后 `scripts/seed.mjs` 先以 `IF NOT EXISTS` 建表并重灌种子，再清哨兵、清 `.next`/`.run`，
   在 3151–3159 端口串行起停实例；`SESSION_SECRET` 由 harness 注入，不落仓库。
 
 ## 4. 判分机制为什么这样设计（关键点）
@@ -82,3 +101,6 @@
   s3 阈值误杀正确实现、middleware 相对 Location 抛 `ERR_INVALID_URL`、后台排序 `id` 歧义等问题，
   逐项修复记录见 `trajectory.md`；当前 6 分支判分账均在同一版 verifier 上取得
   （`git diff main <branch> -- verifier` 为空）。
+- **空库初始化顺序（#6198，2026-12-30）**：旧 `global-setup.mts` 在首次 seed 建表前清理哨兵，
+  空库直接运行报 `42P01 relation "signups" does not exist`；已把清理移到 `runSeed()` 之后，
+  六分支空库复跑记录见 `evidence/fresh-empty-db/`。
