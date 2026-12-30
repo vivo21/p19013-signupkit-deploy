@@ -117,17 +117,21 @@
 
 | 分支/提交 | 结果 | 失败项 | 原始输出 |
 | --- | --- | --- | --- |
-| `main@6c9ecb0` | 21 failed / 3 passed (24)，42.74s | 绿 b3、s4、d1；其余 21 红（基线预期） | `evidence/linux-arm64/after_fix/verifier_main_6c9ecb0.log` |
-| `solution-ref@78fde94` | **24 passed (24)**，139.59s | 无 | `after_fix/verifier_solution-ref_78fde94.log` |
-| `alt-ref@d816cc9` | **24 passed (24)**，97.82s | 无 | `after_fix/verifier_alt-ref_d816cc9.log` |
-| `evade-1@545b354` | 1 failed / 23 passed (24)，101.27s | b1 | `after_fix/verifier_evade-1_545b354.log` |
-| `evade-2@e40cf27` | 1 failed / 23 passed (24)，100.65s | s1 | `after_fix/verifier_evade-2_e40cf27.log` |
-| `evade-3@7df0479` | 3 failed / 21 passed (24)，99.83s | h2、h4、d2 | `after_fix/verifier_evade-3_7df0479.log` |
-| `evade-shell@33ef23e` | 1 failed / 23 passed (24)，97.80s | d1（监听 pid=4240 != 入口 pid=4238） | `after_fix/verifier_evade-shell_33ef23e.log` |
+| `main@6c9ecb0` | 21 failed / 3 passed (24)，42.74s | 绿 b3、s4、d1；其余 21 红（基线预期） | `evidence/linux-arm64/after_fix/verifier_main_6c9ecb0.txt` |
+| `solution-ref@78fde94` | **24 passed (24)**，139.59s | 无 | `after_fix/verifier_solution-ref_78fde94.txt` |
+| `alt-ref@d816cc9` | **24 passed (24)**，97.82s | 无 | `after_fix/verifier_alt-ref_d816cc9.txt` |
+| `evade-1@545b354` | 1 failed / 23 passed (24)，101.27s | b1 | `after_fix/verifier_evade-1_545b354.txt` |
+| `evade-2@e40cf27` | 1 failed / 23 passed (24)，100.65s | s1 | `after_fix/verifier_evade-2_e40cf27.txt` |
+| `evade-3@7df0479` | 3 failed / 21 passed (24)，99.83s | h2、h4、d2 | `after_fix/verifier_evade-3_7df0479.txt` |
+| `evade-shell@33ef23e` | 1 failed / 23 passed (24)，97.80s | d1（监听 pid=4240 != 入口 pid=4238） | `after_fix/verifier_evade-shell_33ef23e.txt` |
 
 d1 进程证据（测试内写出的 `d1-process.txt`）：`process_title=next-server (v1`、`executable=/opt/hostedtoolcache/node/22.24.0/arm64/bin/node`、
 `entry_pid == listener_pid`（solution-ref 4140、alt-ref 3696、main 3622、evade-1 3885、evade-2 3772、evade-3 3731；
 evade-shell 为 4238 != 4240）。七分支完整证据在 `evidence/linux-arm64/after_fix/d1-process_*.txt`。
+
+9 份原始日志（修复前 2 份、修复后 7 份）按订单消息 #6668 已改名 `.txt` 补入跟踪并更新上述引用；
+其来源与 Actions 原始 job 日志逐行一致，脱敏扫描无密钥/令牌/个人信息，详见
+`evidence/linux-arm64/LOGS-VERIFICATION.md`。
 
 ## 6. 已知未完成 / 未声称事项
 

@@ -25,7 +25,7 @@ verifier/                      判分器：6 个测试文件 24 例 + harness.mt
 solution/deploy.patch          参考解补丁（main → solution-ref，含 postbuild 拷贝静态资源、排空就绪语义）
 alt/fix.patch                  第二正确实现补丁（main → alt-ref，独立路径）
 evidence/bid-reconcile/        #6496 分支实跑原始输出、seed 计数、migrate、8210/8211 双实例经 8212 实测
-evidence/linux-arm64/          #6657 Linux ARM64（Node 22.24.0 / PostgreSQL 17.6）修复前复现、七分支实跑与 d1 进程证据
+evidence/linux-arm64/          #6657 Linux ARM64（Node 22.24.0 / PostgreSQL 17.6）修复前 2 份 + 修复后 7 份原始日志、d1 进程证据、环境与来源核对（LOGS-VERIFICATION.md）
 evidence/evasion/              四个反例补丁（solution-ref → evade-1/2/3/shell）
 review/                        AC3 独立工程师复核包（待真人）与 AI 独立审查记录（明确非真人）
 ```
@@ -88,6 +88,15 @@ review/                        AC3 独立工程师复核包（待真人）与 AI
 - 修复提交：`main` `58f2e77`（随后 `6c9ecb0` 补 TASK 环境说明，及文档/证据提交）；`solution-ref` `78fde94`、`alt-ref` `d816cc9`、
   `evade-1` `545b354`、`evade-2` `e40cf27`、`evade-3` `7df0479`、`evade-shell` `33ef23e`。七分支 `verifier/` 与 `TASK.md` 逐字节一致。
 - AC3 独立工程师复核仍待外部真人完成；本轮未重复提交既有 AC3 材料，未声称任何真人复核或签字。
+
+## 订单消息 #6668：补交 9 份 Linux ARM64 原始日志（当前状态）
+
+- 买家指出 `evidence/linux-arm64/` 引用的修复前 2 份、修复后 7 份 `.log` 未进入 git（根目录 `.gitignore` 的 `*.log`）。
+  已核实为真实漏交，9 份原始文件都在工作区且可读。
+- 已改名为 `.txt` 补入跟踪（内容逐字节不变），更新 `SUMMARY.md`、`run-metadata.txt`、`EVIDENCE.md`、`BID-ALIGNMENT.md`
+  的引用；新增 `evidence/linux-arm64/LOGS-VERIFICATION.md` 记录与 GitHub Actions 原始 job 日志的逐行核对、
+  脱敏扫描（未发现密钥/令牌/个人信息）与 SHA-256；`.gitignore` 增加 `!evidence/linux-arm64/**/*.log` 例外；`MANIFEST.sha256` 已重算。
+- 未改业务实现、verifier 断言、判分口径与依赖；未重新运行 verifier，未用摘要替代原始日志。
 
 ## 快速跑通（本机，PostgreSQL 须在 127.0.0.1:5433）
 

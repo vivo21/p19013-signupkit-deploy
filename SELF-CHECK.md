@@ -2,7 +2,8 @@
 
 > **阅读指引（2026-12-30 · #6657 后）**：下面 §1–§7 是原交付与 #6198 当轮的历史自查记录（旧版 24 例分组
 > build/static/origin/cookie/health/lifecycle）。订单消息 #6496 按中标原文重写了数据规模、运行/部署样例与六组 24 例判分器，
-> 其结论在 §8；订单消息 #6657 修复 Linux ARM64 下 d1 进程识别并补环境说明/Linux 实测，**当前有效结论在 §9**。
+> 其结论在 §8；订单消息 #6657 修复 Linux ARM64 下 d1 进程识别并补环境说明/Linux 实测，结论在 §9；
+> 订单消息 #6668 补交 9 份 Linux ARM64 原始日志并更新引用/清单，**当前有效结论在 §10**。
 > §1–§8 中旧数字仅作历史留档，不再作为当前判分账（§8 的六组 24 例口径仍有效，判分代码以 §9 为准）。
 
 > 依据《交付纪律》：完成 ≠ 可提交。本文件是自查报告，交付动作（建仓/push/POST solution）须待
@@ -159,6 +160,56 @@ SQL 独立计数：`events=40 / organizers=3 / sessions=800 / signups=5000`。
 - **Docker 容器实跑**：本机 Docker 守护未运行；容器样例仅静态校验，本地以等价 `deploy/start.sh` 实跑与双实例实测代替。
 - **POSIX 真 SIGTERM / PID 1**：本机 Windows，d2–d5 使用 IPC 等价模拟；POSIX/容器上真实信号与 pid 断言未在本机实测。
 - **平台写入**：未 POST `/messages`、未 POST `/solution`、未改变订单状态；回复草稿与处理结果写在工作台任务目录。
+
+## 10. 订单消息 #6668：补交 Linux ARM64 九份原始日志（2026-12-30，当前状态）
+
+### 10.1 核实结论
+
+- 买家 #6668 指出的证据缺口为真实漏交：根目录 `.gitignore` 第 4 行 `*.log` 命中
+  `evidence/linux-arm64/` 下修复前 2 份、修复后 7 份原始日志，`git check-ignore -v` 显示 `.gitignore:4:*.log`，
+  `git status --ignored` 显示 `!! evidence/linux-arm64/before_fix/` 与 `!! evidence/linux-arm64/after_fix/verifier_*.log`，
+  因此 `git ls-tree -r --name-only` 与 `MANIFEST.sha256` 均未包含它们。
+- 9 份原始文件均在工作区且可读（`before_fix/` 2 份、`after_fix/` 7 份）；改名前后逐份 SHA-256 一致。
+- 来源核对：只读下载 GitHub Actions run `52762633056`（2 个 job）与 run `52764042070`（7 个 job）的原始 job 日志，
+  提取 `Run verifier from empty database` 步骤输出；Actions 下载文本把 ESC 显示为 `^[`，还原为 ESC 后与本地
+  9 份日志逐行比对：2 份通过 job 完全一致；7 份失败 job 去除 runner 级末尾空行与
+  `##[error]Process completed with exit code 1.` 两行后一致；9/9 全部匹配。
+- 脱敏扫描：对 9 份日志全文扫描私钥、GitHub token、AWS/`sk-` 令牌、Bearer、密码/secret/api_key 赋值、
+  数据库连接串、URL 内嵌凭据、邮箱、Windows 个人目录等模式，命中均为 0；仅命中 GitHub 公共 runner 通用路径
+  `/home/runner` 与回环地址 `127.0.0.1`，不属于个人信息或凭证；原文保留，未做删改。
+- 买家已核对的其他项（7 个分支提交、`main@208f70d` 的 103 项清单、Linux 真实可执行文件、监听 PID 与入口 PID 校验、
+  7 份 d1-process 记录）本轮未改动、未推翻。
+
+### 10.2 本次实际改动
+
+| 文件/范围 | 改动 |
+| --- | --- |
+| `evidence/linux-arm64/before_fix/*.txt`、`after_fix/*.txt` | 9 份原始日志由 `.log` 改名为 `.txt` 补入跟踪，内容逐字节不变 |
+| `evidence/linux-arm64/SUMMARY.md`、`run-metadata.txt` | 9 份日志引用由 `.log` 更新为 `.txt`；SUMMARY 新增 §5 补交/来源/脱敏/改名对照 |
+| `EVIDENCE.md`、`BID-ALIGNMENT.md` | 9 份日志引用更新为 `.txt`；新增 #6668 核实、改动与验证记录 |
+| `evidence/linux-arm64/LOGS-VERIFICATION.md`（新增） | run/job ID、分支/提交、与 Actions 原始日志比对结果、脱敏扫描、SHA-256 与跟踪核对 |
+| `.gitignore` | 增加 `!evidence/linux-arm64/**/*.log` 例外，防止本目录原始日志再次被忽略 |
+| `MANIFEST.sha256` | 按最终跟踪文件重算，纳入 9 份日志与 `LOGS-VERIFICATION.md` |
+| `README.md` | 同步 #6668 补交说明 |
+
+未改：业务实现、verifier 断言/数量/分组、依赖版本、数据模型/种子、题目范围、来源授权与判分口径；
+未重新运行 verifier（原始文件存在且与 Actions 记录一致），未用摘要或重跑结果替代原始日志；
+未修改其他 6 个代码分支（`evidence/linux-arm64/` 仅在 `main`）。
+
+### 10.3 清单、可读性与远端复核
+
+- 当前 `main` 跟踪文件 114 项；`MANIFEST.sha256` 113 项（不含自身），9 份日志与 `LOGS-VERIFICATION.md` 均已纳入。
+- 提交前：`git check-ignore` 对 9 份 `.txt` 无输出；`git ls-files` 列出全部 9 份；
+  `sha256sum -c MANIFEST.sha256` 113/113 OK；逐份 SHA-256 与 `LOGS-VERIFICATION.md` 一致。
+- 推送后：从远端新 commit 匿名全新克隆，`git ls-tree -r --name-only` 列出 9 份日志，
+  逐份 `git cat-file`/文件读取成功且 SHA-256 与清单一致，`sha256sum -c MANIFEST.sha256` 全部 OK；
+  远端 `main` 头与新 commit 一致（详见工作台本次任务 `selfcheck.md` §六）。
+- 未 force push；原交付与 #6496/#6657 的所有历史提交、证据与审查记录保留。
+
+### 10.4 仍未完成 / 未声称事项
+
+- AC3 独立工程师复核仍待外部真实独立工程师完成；本轮未伪造、未代签、未声称真人复核。
+- 本次只处理 #6668 的日志漏交，不改判分口径、不重复提交自查；未 POST `/solution` 或 `/messages`、未改变订单状态。
 
 ## 9. 订单消息 #6657：Linux ARM64 d1 进程识别修复（2026-12-30，当前状态）
 

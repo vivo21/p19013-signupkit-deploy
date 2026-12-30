@@ -1,0 +1,53 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90m/home/runner/work/p19013-signupkit-deploy/p19013-signupkit-deploy[39m
+
+ [31m×[39m verifier/drain.test.ts[2m > [22md1 一号进程为 node：deploy/start.sh 必须 exec 成 node 并亲自监听端口[33m 1186[2mms[22m[39m
+[31m   → 监听进程 pid=4240 应与 start.sh 入口 pid=4238 相同（shell 未 exec 时会变成 node 子进程）: expected '4240' to be '4238' // Object.is equality[39m
+ [32m✓[39m verifier/drain.test.ts[2m > [22md2 SIGTERM 后就绪检查转为 503[33m 2350[2mms[22m[39m
+ [32m✓[39m verifier/drain.test.ts[2m > [22md3 SIGTERM 2 秒后新请求不再被路由（监听关闭）[33m 2626[2mms[22m[39m
+ [32m✓[39m verifier/drain.test.ts[2m > [22md4 在途 400 毫秒报名请求返回 200 且落库[33m 2946[2mms[22m[39m
+ [32m✓[39m verifier/drain.test.ts[2m > [22md5 SIGTERM 后 10 秒内以退出码 0 退出并清理 pid 文件[33m 2349[2mms[22m[39m
+ [32m✓[39m verifier/proxy.test.ts[2m > [22mp1 https 头下登录 Set-Cookie 含 Secure、SameSite=Lax 与 HttpOnly[33m 2338[2mms[22m[39m
+ [32m✓[39m verifier/proxy.test.ts[2m > [22mp2 https 头下跳转地址为 https / 相对路径，登录后后台可达且无循环[33m 2420[2mms[22m[39m
+ [32m✓[39m verifier/proxy.test.ts[2m > [22mp3 外域 Host 下 canonical 与分享链接使用外域而非 localhost[33m 2385[2mms[22m[39m
+ [32m✓[39m verifier/proxy.test.ts[2m > [22mp4 直连 127.0.0.1 仍可用：首页 200、Cookie 不带 Secure、后台可达[33m 2422[2mms[22m[39m
+ [32m✓[39m verifier/runtime.test.ts[2m > [22mr1 换域名重启后活动页表单与分享链接用新域名[33m 4738[2mms[22m[39m
+ [32m✓[39m verifier/runtime.test.ts[2m > [22mr2 首屏（首页与活动详情）不含 localhost[33m 2385[2mms[22m[39m
+ [32m✓[39m verifier/runtime.test.ts[2m > [22mr3 未设 PUBLIC_ORIGIN 时对外地址回退请求 Host[33m 2367[2mms[22m[39m
+ [32m✓[39m verifier/runtime.test.ts[2m > [22mr4 构建产物里搜不到写死域名 localhost:3113
+ [32m✓[39m verifier/health.test.ts[2m > [22mh1 库正常时 /api/healthz 返回 200、db=up 且带 PostgreSQL 主版本串[33m 2338[2mms[22m[39m
+ [32m✓[39m verifier/health.test.ts[2m > [22mh2 数据库不可达时 /api/healthz 返回 503 且响应体含依赖名 database[33m 2330[2mms[22m[39m
+ [32m✓[39m verifier/health.test.ts[2m > [22mh3 /api/healthz 不被缓存（cache-control 含 no-store）[33m 2344[2mms[22m[39m
+ [32m✓[39m verifier/health.test.ts[2m > [22mh4 启动前依赖不可用时就绪检查 503，依赖就绪后转为 200[33m 2343[2mms[22m[39m
+ [32m✓[39m verifier/static.test.ts[2m > [22ms1 /_next/static 下首屏脚本全部 200 且 immutable
+ [32m✓[39m verifier/static.test.ts[2m > [22ms2 首屏样式表 200 且正文大于 1KB
+ [32m✓[39m verifier/static.test.ts[2m > [22ms3 公开图片 /logo.svg 返回 200 且是 SVG
+ [32m✓[39m verifier/static.test.ts[2m > [22ms4 缺失的静态资源返回 404 且不回 HTML
+ [32m✓[39m verifier/build.test.ts[2m > [22mb1 停库/无库构建成功：无 DATABASE_URL 与停库诱饵端口两种构建退出码 0，构建期触库连接数 0
+ [32m✓[39m verifier/build.test.ts[2m > [22mb2 运行期渲染活动标题与场次；种子为 3 主办方 / 40 活动 / 800 场次 / 5000 报名[33m 2385[2mms[22m[39m
+ [32m✓[39m verifier/build.test.ts[2m > [22mb3 未知活动详情返回 404[33m 2370[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 1 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/drain.test.ts[2m > [22md1 一号进程为 node：deploy/start.sh 必须 exec 成 node 并亲自监听端口
+[31m[1mAssertionError[22m: 监听进程 pid=4240 应与 start.sh 入口 pid=4238 相同（shell 未 exec 时会变成 node 子进程）: expected '4240' to be '4238' // Object.is equality[39m
+
+Expected: [32m"42[7m38[27m"[39m
+Received: [31m"42[7m40[27m"[39m
+
+[36m [2m❯[22m verifier/drain.test.ts:[2m181:9[22m[39m
+    [90m179| [39m        [33mString[39m(listenerPid)[33m,[39m
+    [90m180| [39m        [32m`监听进程 pid=[39m[36m${[39mlistenerPid[36m}[39m[32m 应与 start.sh 入口 pid=[39m[36m${[39mchild[33m.[39mpi…
+    [90m181| [39m      )[33m.[39m[34mtoBe[39m([33mString[39m(child[33m.[39mpid))[33m;[39m
+    [90m   | [39m        [31m^[39m
+    [90m182| [39m      [34mexpect[39m(
+    [90m183| [39m        path[33m.[39m[34misAbsolute[39m(exe)[33m,[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m5 passed[39m[22m[90m (6)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m23 passed[39m[22m[90m (24)[39m
+[2m   Start at [22m 13:54:00
+[2m   Duration [22m 97.80s[2m (transform 90ms, setup 0ms, collect 110ms, tests 47.05s, environment 1ms, prepare 170ms)[22m
+

@@ -9,8 +9,8 @@ Before fix (old verifier, d1 failed):
         alt-ref@2dca0bbdd3149c7678060ace5ec725685ebee8cc
   results: solution-ref 1 failed / 23 passed (24), d1 only; Duration 138.68s
            alt-ref      1 failed / 23 passed (24), d1 only; Duration 128.13s
-  raw verifier logs: before_fix/verifier_solution-ref_8e38b95.log
-                     before_fix/verifier_alt-ref_2dca0bb.log
+  raw verifier logs: before_fix/verifier_solution-ref_8e38b95.txt
+                     before_fix/verifier_alt-ref_2dca0bb.txt
 
 After fix (new verifier, matrix of 7 branches):
   workflow: linux-verifier
@@ -35,10 +35,16 @@ After fix (new verifier, matrix of 7 branches):
     evade-shell  1 failed / 23 passed (24), d1 (listener pid != entry pid), Duration 97.80s
   d1 process evidence written by the test to /tmp/p19013-verifier/d1-process.txt
   and extracted per branch into after_fix/d1-process_<branch>.txt.
-  raw verifier logs: after_fix/verifier_<branch>_<short-sha>.log
+  raw verifier logs: after_fix/verifier_<branch>_<short-sha>.txt
 
 Note: the workflow file used for these runs is copied to workflow.yml for reproducibility.
 It lived on a temporary branch ci/linux-arm64 and is not part of the delivered branches.
 The independent probe step appended to the job log after the verifier is not used as
 evidence (it could not obtain the listener PID after the verifier had finished); the
 authoritative d1 evidence is the d1-process.txt emitted inside the verifier test itself.
+
+Tracking note (#6668): the 9 raw verifier logs were originally named *.log and were
+ignored by the root .gitignore pattern *.log. They are now tracked as *.txt with
+identical content; SUMMARY.md, EVIDENCE.md and BID-ALIGNMENT.md reference the *.txt
+paths. Provenance against the GitHub Actions job logs and the secret/token/PII scan
+are recorded in LOGS-VERIFICATION.md.

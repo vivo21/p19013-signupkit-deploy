@@ -2,6 +2,7 @@ node_modules/
 .next/
 out/
 *.log
+!evidence/linux-arm64/**/*.log
 .run/
 tsconfig.tsbuildinfo
 .DS_Store
