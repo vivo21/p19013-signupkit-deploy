@@ -3,7 +3,7 @@
 // d2 SIGTERM 后就绪检查转 503；d3 2 秒后新请求不再被路由；
 // d4 在途 400 毫秒报名完成且返回 200 并落库；d5 10 秒内退出码 0。
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { afterAll, beforeAll, expect, inject, test } from "vitest";
@@ -17,12 +17,14 @@ import {
   cleanRun,
   getListenerPid,
   getProcessImage,
+  getProcessTitle,
   httpRequest,
   portOpen,
   requestShutdown,
   sleep,
   startServer,
   stopServer,
+  writeEvidence,
   type ServerHandle
 } from "./harness.mts";
 
@@ -138,9 +140,33 @@ test("d1 一号进程为 node：deploy/start.sh 必须 exec 成 node 并亲自�
     expect(ready, `deploy/start.sh 未就绪（exitCode=${child.exitCode}）log=${log.slice(-400)}`).toBe(true);
 
     const listenerPid = getListenerPid(PORT);
-    expect(listenerPid, "找不到监听端口的进程").not.toBeNull();
-    const image = getProcessImage(listenerPid!);
-    expect(image, `监听进程 ${listenerPid} 的映像名=${image}，应为 node`).toMatch(/^node(\.exe)?$/i);
+    expect(
+      listenerPid,
+      "找不到监听端口的进程（Linux 需要可读的 /proc 与 procps 的 ps，以及 lsof 或 iproute2 的 ss；Windows 使用系统自带 tasklist/netstat）"
+    ).not.toBeNull();
+    const exe = getProcessImage(listenerPid!);
+    const title = getProcessTitle(listenerPid!);
+    writeEvidence(
+      "d1-process.txt",
+      [
+        `platform=${process.platform} ${process.arch}`,
+        `node=${process.version}`,
+        `entry_pid=${child.pid}`,
+        `listener_pid=${listenerPid}`,
+        `executable=${exe}`,
+        `process_title=${title}`,
+        `exec_path=${process.execPath}`
+      ].join("\n") + "\n"
+    );
+    const image = exe.replace(/\\/g, "/").split("/").pop() ?? "";
+    expect(
+      exe,
+      `监听进程 ${listenerPid} 读不到真实可执行文件（Linux 需 /proc/<pid>/exe 或 ps -p <pid> -o exe=）`
+    ).not.toBe("");
+    expect(
+      image,
+      `监听进程 ${listenerPid} 的真实可执行文件=${exe}（进程标题=${title}），应为 node；不得用进程标题 ps -o comm= 代替可执行文件`
+    ).toMatch(/^node(\.exe)?$/i);
     if (process.platform === "win32") {
       // Windows 上 Git Bash 的 exec 不会复用 Windows PID（仍是 bash→node 进程对），
       // 因此用「启动样例必须是 exec node」+「监听进程映像必须是 node」两条断言；
@@ -153,6 +179,14 @@ test("d1 一号进程为 node：deploy/start.sh 必须 exec 成 node 并亲自�
         String(listenerPid),
         `监听进程 pid=${listenerPid} 应与 start.sh 入口 pid=${child.pid} 相同（shell 未 exec 时会变成 node 子进程）`
       ).toBe(String(child.pid));
+      expect(
+        path.isAbsolute(exe),
+        `监听进程真实可执行文件应为绝对路径（/proc/<pid>/exe 或 ps -o exe=），实际=${exe}`
+      ).toBe(true);
+      expect(
+        realpathSync(exe),
+        `监听进程真实可执行文件=${exe} 应与入口启动的 node 二进制=${process.execPath} 是同一文件（解析符号链接后比较）`
+      ).toBe(realpathSync(process.execPath));
     }
   } finally {
     stopChild(child);
