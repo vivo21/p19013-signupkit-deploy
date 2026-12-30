@@ -39,7 +39,8 @@
 - 哨兵活动/报名在构建后由 globalSetup 用独立 pg 连接直接 INSERT，标题与姓名含时间戳；
   s5/h4 在 HTTP 响应里检索这两个字符串。
 - origin 期望值来自测试自己构造的请求头；`PUBLIC_ORIGIN` 期望来自测试注入的环境变量。
-- sid 由 harness 自己的 HMAC 函数构造（`signOrganizer`），与实现零共享代码；格式契约定在 TASK §7。
+- 旧版自查原文从略：当前 24 例通过真实 `POST /api/auth/login` 取得 sid 并校验 Cookie 属性与后台可达（h 组不使用 sid）；
+  `harness.mts` 保留 `signOrganizer` 工具函数但当前 24 例未直接调用；sid 格式契约定在 TASK §7。
 - 慢请求 l4 是真实的分段 POST，不是实现里的测试钩子；排空后连接数用独立 pg 连接查
   `pg_stat_activity WHERE application_name='signupkit'` 回读。
 - s3 阈值（单块 >50B、总 >20KB）先测产物（main-app 约 557B、页面 chunk 约 185B、全量 JS 合计 >20KB）

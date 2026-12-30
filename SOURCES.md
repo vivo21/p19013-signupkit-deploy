@@ -11,8 +11,8 @@
   不代表任何真实活动、主办方或报名人。计数实测见 `evidence/bid-reconcile/seed-20261227.txt` 与 `seed-counts-sql.txt`。
 - 主办方邮箱（`*@signupkit.test`）与会话密钥均为**本题虚构的合成值**：
   `SESSION_SECRET` 由 `verifier/harness.mts` 现场注入（`clawhunt-verifier-session-secret-...`），
-  仓库内不存放任何有效凭证。仓库 TASK/README 中出现的数据库口令只是本机判分用测试实例的本地值，
-  不是任何线上系统凭证；生产部署请通过环境变量注入自己的凭据。
+  仓库内不存放任何有效凭证。测试脚本里的本机数据库默认口令只用于 127.0.0.1:5433 的判分测试库，
+  不是任何线上系统凭证（题面与交付正文不写出口令值）；生产部署请通过环境变量注入自己的凭据。
 - 数据库连接串走 `DATABASE_URL` / `PG*` 环境变量；`scripts/migrate.js`、`scripts/seed.mjs` 与 `verifier/harness.mts`
   的本机默认值仅用于 127.0.0.1:5433 的测试库 `signupkit`。
 - 授权：交付物整体按 MIT 授权交付给平台与客户，允许改写加工，

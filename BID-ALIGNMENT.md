@@ -36,7 +36,7 @@
 | 13 | AC5 来源授权：SOURCES.md 列 Next.js/React/pg/TypeScript/vitest 许可证（MIT 与 Apache-2.0）；活动名/场馆/主办方全合成；反代桩自写；授权覆盖训练与改写 | `SOURCES.md` §1–§3（本轮更新为 3 主办方/40 活动/800 场次/5000 报名、自写反代桩/容器样例/启动脚本） | `SOURCES.md`；`evidence/versions.txt`；`seed-20261227.txt` | 已兑现 |
 | 14 | 数据来源：SEED=20261227 → 3 主办方、40 活动、800 场次、5,000 条报名，全合成 | `scripts/seed.mjs`（3 位主办方、40 场活动、每场 20 个场次）；`migrations/001_signupkit.sql`（新增 `sessions` 表） | `seed-20261227.txt`：`{"seed":20261227,"organizers":3,"events":40,"sessions":800,"capacity_sum":6789,"signups":5000,"seats_sum":6424,"cancelled":211}`；`seed-counts-sql.txt`：events=40 / organizers=3 / sessions=800 / signups=5000；b2 也断言这组计数 | 已兑现 |
 | 15 | 交付物 12 项：TASK.md、trajectory.md、初始与参考解源文件、deploy 目录、solution/fix.patch、verifier 7 文件 24 例、run.sh、SOURCES.md、EVIDENCE.md、MANIFEST.sha256 | 全部在位；清单与计数见本文 §3 与 `MANIFEST.sha256` | `git ls-files`；`sha256sum -c MANIFEST.sha256` 全 OK（见 §5） | 已兑现 |
-| 16 | 独立验证与证据：基线失败并附版本行；参考解 24/24 附停库构建退出码、换域名 HTML、Set-Cookie、在途请求状态与退出码；三类规避被拦落行号；第二实现同过；sha256 自检 | `EVIDENCE.md`；`evidence/bid-reconcile/run_*.txt`；`dual-instance-check.txt`；`evidence/versions.txt` | 各 run 原始输出含版本行、断言与失败项；d4 在途请求 200 且落库；d5 退出码 0；`MANIFEST.sha256` | 已兑现（程序化证据；无真人复核声明） |
+| 16 | 独立验证与证据：基线失败并附版本行；参考解 24/24 附停库构建退出码、换域名 HTML、Set-Cookie、在途请求状态与退出码；三类规避被拦落行号；第二实现同过；sha256 自检 | `EVIDENCE.md`；`evidence/bid-reconcile/run_*.txt`；`dual-instance-check.txt`；`evidence/versions.txt` | 各 run 原始输出含断言、退出码与失败项（版本台账单独见 `evidence/versions.txt`）；d4 在途请求 200 且落库；d5 退出码 0；`MANIFEST.sha256` | 已兑现（程序化证据；无真人复核声明） |
 | 17 | 时间锚点：T0+24h 题面/轨迹/复现脚本；T0+48h 部署脚本/参考补丁/24 例 verifier；T0+60h 第二实现与双实例证据；72h 窗口 | 初始交付在窗口内提交（`main` `031fb0b`，2026-12-28）；#6198 修复 `df1e710`；本轮 #6496 补齐见 §5 的 7 分支新 commit | 平台 problem #19013 当前 `status=submitted`、`rework_count=0`；本轮为核查留言后的增量补齐，未重新 POST solution | 已兑现 / 平台不允许再次 POST solution |
 | 18 | 报价与范围：固定总价 80.75 美元，含 2 轮修订；不含真实域名、证书与云主机；反代由本地同规则桩提供，https 以协议头模拟 | 平台 `price=8075` 分；`TASK.md` §7 边界与范围；`scripts/proxy.mjs --scheme https` | 平台 problem 现场字段；`TASK.md` §7；`dual-instance-check.txt` | 已兑现（未改变范围与报价） |
 
@@ -113,5 +113,19 @@
 - **AC3 独立工程师复核记录：待外部真人工程师完成。** 竞标 AC3 与买家 #6496 第 4 条要求「独立工程师对判分器设计的复核记录，可脱敏，注明角色、提交、覆盖范围、发现和结论」。本会话为无人值守 AI 会话，不能伪造真人工程师签字或把 AI 自审冒充真人复核。`review/AC3-REVIEW-PACKET.md` 给出复核包与记录模板（角色、提交、覆盖范围、发现、结论）；`review/AI-INDEPENDENT-REVIEW.md` 是一份明确标注为「AI 独立审核员（非真人工程师）」的独立审查记录，仅作参考，不满足 AC3 的真人工程师要求。需由用户安排真实独立工程师按复核包完成并落记录。
 - **容器样例未在本机 Docker 实跑**：本机只安装了 Docker CLI，守护进程未运行（`docker version` 连接 `dockerDesktopLinuxEngine` 失败）。`deploy/Dockerfile` 为静态容器样例（构建期不注入 DATABASE_URL、`start.sh` 用 `exec`）；本地以等价的 `deploy/start.sh` 实跑（d1 通过）与 8210/8211 双实例经 8212 实测代替，容器构建/运行需在有 Docker 守护的机器上复验。
 - **Windows 信号路径**：本机为 Windows，d2–d5 通过 `signal-host.mjs` 以 IPC 触发 `process.emit("SIGTERM")` 等价模拟；POSIX/容器下的真实 SIGTERM 与 PID 1 断言（d1 断言监听 pid == 入口 pid）未在本机实测，代码路径已写。
+- **Windows 下 d1 为弱等价断言**：Windows 上没有容器 PID 1 语义，d1 只断言监听进程映像是 node 且 `deploy/start.sh` 文本含
+  `^\s*exec\s+node\s+server\.mjs\s*$`；不解析 Dockerfile ENTRYPOINT、不验证容器内 PID 1。该弱等价已在文档声明，
+  需在 POSIX/容器环境补验真实 PID 1 与信号路径。
+- **b1 的「停库」是模拟**：b1 用 `DATABASE_URL` 指向停库端口 5499 并统计对该端口的 TCP 连接，不真正停止 PostgreSQL；
+  若构建代码忽略 `DATABASE_URL` 去硬连默认 5433，则 b1 可能漏判（该实现本身违反配置契约）。r4 只扫描字面串 `localhost:3113`，
+  其他写死域名由 r1/r3 的运行时行为断言覆盖。
 - **真实域名/证书/云主机**：不在范围（竞标明确排除），https 由反代桩以 `X-Forwarded-Proto: https` 模拟。
 - **平台写入**：未 POST `/messages`、未 POST `/solution`、未改变订单状态；本轮只把最终回复草稿与处理结果写入工作台任务目录。
+
+## 7. 与原竞标基线预期的对账
+
+竞标原文 §五.1 写的是「基线：期望配置 2/4、静态 1/4、反代 1/4、构建 1/3、健康 2/4、停机 1/5 失败」。
+该数字属于旧版 24 例（build 4 / static 5 / origin 3 / cookie 4 / health 4 / lifecycle 4）的预期；#6496 按竞标六组重写后，
+当前 main 的实测为 21 failed / 3 passed：运行配置红 4/4、静态红 3/4、反代与 Cookie 红 4/4、构建红 2/3、健康红 4/4、停机排空红 4/5；
+绿的是 b3（正常构建仍出 standalone）、s4（缺资源 404 不回 HTML）、d1（start.sh exec）。买家 #6496 已用空库复跑确认 main 为 3/24。
+当前判分账以本轮实跑与买家复测为准，旧基线预期不再作为当前验收口径。

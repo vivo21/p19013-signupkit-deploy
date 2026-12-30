@@ -135,7 +135,9 @@ proxy_signup: 200 upstream=127.0.0.1:8211 body={"id":"5001",... "status":"confir
   设置 `NEXT_MANUAL_SIG_HANDLE=1` 阻止 Next 自己立即 close；SIGTERM 后置 `globalThis.__signupkitDraining`（healthz 503），
   默认 `DRAIN_GRACE_MS=2000` 保持监听，再 `server.close()`（含 `closeIdleConnections`），等在途请求完成后 `process.exit(0)`；
   硬上限 `DRAIN_HARD_MS=9000` 保证落在 10 秒窗口内。
-- **Cookie 格式契约**：p 组与 h 组用 harness 自己的 `signOrganizer`（HMAC-SHA256 前 32 位 hex）构造/校验 sid，不依赖实现导出的函数。
+- **Cookie 格式契约**：p 组通过真实 `POST /api/auth/login` 取得 sid，并校验 `Set-Cookie` 的 `HttpOnly` / `Secure` / `SameSite=Lax`、
+  Location、带回 sid 的后台可达性；h 组不使用 sid。`harness.mts` 保留了 `signOrganizer` 工具函数（当前 24 例未直接调用），
+  sid 的格式契约写在 TASK §7，登录下发的 Cookie 由实现自身校验。
 
 ## 5. 期望值不由实现自证
 
