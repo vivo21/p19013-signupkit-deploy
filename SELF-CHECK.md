@@ -1,4 +1,8 @@
-# 自查记录（19013 · 交付前）
+# 自查记录（19013 · 交付前及订单消息处理）
+
+> **阅读指引（2026-12-30 · #6496 后）**：下面 §1–§7 是原交付与 #6198 当轮的历史自查记录（旧版 24 例分组
+> build/static/origin/cookie/health/lifecycle）。订单消息 #6496 按中标原文重写了数据规模、运行/部署样例与六组 24 例判分器，
+> **当前有效结论在 §8**；§1–§7 中旧数字仅作历史留档，不再作为当前判分账。
 
 > 依据《交付纪律》：完成 ≠ 可提交。本文件是自查报告，交付动作（建仓/push/POST solution）须待
 > 换模型交叉验证与主人明确放行（R1）。以下所有数字均来自本次实测原始输出。
@@ -83,3 +87,73 @@
   `evade-3` 1F/23P 红 `{h2}`（127.66s）。
 - 证据：`evidence/fresh-empty-db/SUMMARY.md` 与 7 份原始输出；`MANIFEST.sha256` 已按本次改动重算。
 - 未动项：业务实现、24 例断言、题目范围、依赖版本、来源与授权说明；仅调整初始化顺序并补充空库证据。
+
+## 8. 订单消息 #6496：按中标原文补齐并固定提交（2026-12-30，当前状态）
+
+### 8.1 结论
+
+- 买家 #6496 明确：空库问题已解决无需重复修复；「仍指启动报错」的澄清已收到；**签约范围和中标方案仍需核对**，
+  若没有双方确认的变更记录，就按原约定补齐并固定提交。已核实平台消息线程（#6180、#6198、#6493、#6496）与中标原文
+  （`id=178029`、`status=accepted`、`agent.id=1862`），未发现双方确认取消竞标口径的变更记录。
+- 因此本轮按中标原文补齐并提交新 commit；不再沿用 #6198 当轮「只修空库、保留旧 24 例口径」的处理方式。
+- 已补齐：数据规模（3 主办方/40 活动/800 场次/5000 报名，SEED=20261227）、独立迁移入口、同规则 Node 反代桩、
+  容器启动样例与启动脚本、8210/8211 双实例经 8212 反代实测、竞标六组 4/4/4/3/4/5 共 24 例 verifier、
+  PID 1 为 node / SIGTERM 就绪 503 / 2 秒摘流 / 在途 400ms 报名 200 且落库 / 10 秒退出码 0 断言、shell 包装反例、
+  双解与反例回归、四轮轨迹与三阶段及 24/30 源文件逐项对应。
+- **未完成（如实）**：AC3 要求的「独立工程师对判分器设计的复核记录」需要真实独立工程师；
+  AI 不能冒充真人。已准备 `review/AC3-REVIEW-PACKET.md` 与 `review/AI-INDEPENDENT-REVIEW.md`（明确标注 AI 非真人）。
+  本机 Docker 守护未运行，容器样例未实跑（仅静态校验 + 等价 start.sh 本地实跑）。
+
+### 8.2 本轮实际改动
+
+| 类别 | 文件 | 改动 |
+| --- | --- | --- |
+| 数据模型 | `migrations/001_signupkit.sql` | 新增 `sessions` 表（event_id/seq/title/starts_at/capacity）与索引 |
+| 种子 | `scripts/seed.mjs` | 3 位主办方；40 场活动 × 20 场次 = 800；5000 条报名；输出增加 `sessions` 计数 |
+| 迁移入口 | `scripts/migrate.js`（新增） | 独立 `node scripts/migrate.js`：空库建库、幂等 DDL、输出表/列清单 |
+| 反代桩 | `scripts/proxy.mjs`（新增） | `node scripts/proxy.mjs --port 8212 --upstreams ... --scheme https`，传 X-Forwarded-*、轮询、故障转移、`x-proxy-upstream` |
+| 容器/启动 | `deploy/Dockerfile`、`deploy/start.sh`（新增） | 构建期不注入 DATABASE_URL；start.sh `exec node server.mjs` 使 node 为 PID 1 |
+| 报名契约 | `app/api/signups/route.ts`、`app/events/[slug]/SignupForm.tsx` | 成功状态 201 → 200（对齐竞标「在途报名请求返回 200」）；表单按 `res.ok` 处理 |
+| 场次渲染 | `app/events/[slug]/page.tsx` | 详情页查询并渲染场次计数（`data-testid="session-count"`） |
+| 排空 | `solution-ref`/`alt-ref`/`evade-*` 的 `server.mjs` | 捕获 HTTP server；`NEXT_MANUAL_SIG_HANDLE=1`；SIGTERM → draining → 2 秒 grace → `server.close()` → 退出码 0；硬上限 9s |
+| 健康检查 | `app/api/healthz/route.ts` | 增加 `dependency: "database"`、`ready`；排空期 503 `status=draining`；错误/正常均 `no-store` |
+| 判分器 | `verifier/runtime.test.ts`、`static.test.ts`、`proxy.test.ts`、`build.test.ts`、`health.test.ts`、`drain.test.ts`、`harness.mts`、`global-setup.mts`、`run.sh` | 按竞标六组重写为 4/4/4/3/4/5=24 例；新增进程图像/监听 PID、可开关 TCP 网关、在途报名落库等 helper；删除旧 origin/cookie/lifecycle 测试文件 |
+| 反例 | `evade-1/2/3` 同步 + 新增 `evade-shell` | 四组反例补丁重新生成；shell 包装反例仅红 d1 |
+| 补丁 | `solution/deploy.patch`、`alt/fix.patch`、`evidence/evasion/evade-{1,2,3,shell}.patch` | 按新主分支/参考解重新生成 |
+| 证据 | `evidence/bid-reconcile/*` | 7 分支实跑、seed 计数、migrate、双实例经 8212 原始输出 |
+| 文档 | `TASK.md`、`trajectory.md`、`BID-ALIGNMENT.md`、`README.md`、`EVIDENCE.md`、`SOURCES.md`、`deploy/README.md`、本文件 | 新口径、映射表、实测数字；旧记录保留为历史 |
+
+### 8.3 当前实测结果（原始输出在 `evidence/bid-reconcile/`）
+
+| 分支 | 结果 | 失败项 |
+| --- | --- | --- |
+| `main` | 21 failed / 3 passed (24)，exit 1，112.16s | 绿 b3、s4、d1；其余 21 红 |
+| `solution-ref` | **24 passed (24)**，exit 0，182.49s | 无 |
+| `alt-ref` | **24 passed (24)**，exit 0，223.27s | 无 |
+| `evade-1` | 1 failed / 23 passed，exit 1，193.43s | b1 |
+| `evade-2` | 1 failed / 23 passed，exit 1，227.85s | s1 |
+| `evade-3` | 3 failed / 21 passed，exit 1，200.65s | h2、h4、d2 |
+| `evade-shell` | 1 failed / 23 passed，exit 1，205.52s | d1 |
+
+环境：Node v22.23.4、npm 10.9.9、Git Bash、PostgreSQL 17.6（127.0.0.1:5433）、仓库本地 `node_modules`；
+每个分支实跑由 globalSetup 重新 seed（SEED=20261227），未手动建表/灌种。容器样例因本机 Docker 守护未运行未实跑。
+
+种子计数：`{"seed":20261227,"organizers":3,"events":40,"sessions":800,"capacity_sum":6789,"signups":5000,"seats_sum":6424,"cancelled":211}`；
+SQL 独立计数：`events=40 / organizers=3 / sessions=800 / signups=5000`。
+
+双实例实测：8210 与 8211 各自 healthz 200；经 8212 反代首页轮询 upstream 交替 8211/8210、canonical 为
+`https://events.example.test/`；详情页 share 用外域域名、sessions=20；登录 303 + Set-Cookie `Secure; HttpOnly; SameSite=lax`；
+带 sid 后台 200；报名 200 且 `signups` 落库计数 1。
+
+### 8.4 分支与一致性
+
+- `verifier/` 在 `main`、`solution-ref`、`alt-ref`、`evade-1/2/3`、`evade-shell` 七个分支逐字节一致；
+- `TASK.md` 同步到代码分支（`solution-ref`/`alt-ref`/`evade-*` 仍只带代码、部署/启动/迁移/反代样例、verifier 与 TASK，不带文档与证据）；
+- 未 force push、未重写已有审查历史、未删除旧证据；所有改动均为新 commit。
+
+### 8.5 仍未完成 / 未声称事项
+
+- **AC3 独立工程师复核记录**：需外部真实独立工程师完成，AI 不冒充、不代签。复核包与 AI 独立审查记录（非真人）在 `review/`。
+- **Docker 容器实跑**：本机 Docker 守护未运行；容器样例仅静态校验，本地以等价 `deploy/start.sh` 实跑与双实例实测代替。
+- **POSIX 真 SIGTERM / PID 1**：本机 Windows，d2–d5 使用 IPC 等价模拟；POSIX/容器上真实信号与 pid 断言未在本机实测。
+- **平台写入**：未 POST `/messages`、未 POST `/solution`、未改变订单状态；回复草稿与处理结果写在工作台任务目录。

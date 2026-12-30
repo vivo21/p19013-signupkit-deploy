@@ -3,7 +3,7 @@
 // d2 SIGTERM 后就绪检查转 503；d3 2 秒后新请求不再被路由；
 // d4 在途 400 毫秒报名完成且返回 200 并落库；d5 10 秒内退出码 0。
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { afterAll, beforeAll, expect, inject, test } from "vitest";
@@ -62,13 +62,34 @@ function findBash(): string | null {
 
 function stopChild(child: ChildProcess): void {
   if (child.exitCode !== null) return;
+  const listener = getListenerPid(PORT);
+  if (process.platform === "win32" && child.pid) {
+    // 先按进程树杀（bash → node 子进程），再杀入口进程；顺序反了会留下孤儿 node 占住端口。
+    spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { encoding: "utf8" });
+  }
+  if (listener) {
+    try {
+      if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(listener), "/T", "/F"], { encoding: "utf8" });
+      else process.kill(listener, "SIGKILL");
+    } catch {
+      /* ignore */
+    }
+  }
   try {
     child.kill();
   } catch {
     /* ignore */
   }
-  if (process.platform === "win32" && child.pid) {
-    spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { encoding: "utf8" });
+}
+
+function killListener(port: number): void {
+  const pid = getListenerPid(port);
+  if (!pid) return;
+  try {
+    if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { encoding: "utf8" });
+    else process.kill(pid, "SIGKILL");
+  } catch {
+    /* ignore */
   }
 }
 
@@ -77,6 +98,7 @@ test("d1 一号进程为 node：deploy/start.sh 必须 exec 成 node 并亲自�
   expect(bash, "需要 bash 执行 deploy/start.sh").not.toBeNull();
   const entry = path.join(ROOT, "deploy", "start.sh").replace(/\\/g, "/");
   expect(existsSync(entry), `缺少启动样例 ${entry}`).toBe(true);
+  const script = readFileSync(entry, "utf8");
 
   cleanRun();
   const nodeDir = path.dirname(process.execPath);
@@ -119,18 +141,30 @@ test("d1 一号进程为 node：deploy/start.sh 必须 exec 成 node 并亲自�
     expect(listenerPid, "找不到监听端口的进程").not.toBeNull();
     const image = getProcessImage(listenerPid!);
     expect(image, `监听进程 ${listenerPid} 的映像名=${image}，应为 node`).toMatch(/^node(\.exe)?$/i);
-    expect(
-      String(listenerPid),
-      `监听进程 pid=${listenerPid} 应与 start.sh 启动的进程 pid=${child.pid} 相同（shell 未 exec 时会变成 node 子进程）`
-    ).toBe(String(child.pid));
+    if (process.platform === "win32") {
+      // Windows 上 Git Bash 的 exec 不会复用 Windows PID（仍是 bash→node 进程对），
+      // 因此用「启动样例必须是 exec node」+「监听进程映像必须是 node」两条断言；
+      // POSIX/容器里 exec 会直接替换 PID，再额外断言监听进程 pid == 入口 pid（即 PID 1）。
+      expect(script, "start.sh 必须用 exec node server.mjs 让 node 成为一号进程").toMatch(
+        /^\s*exec\s+node\s+server\.mjs\s*$/m
+      );
+    } else {
+      expect(
+        String(listenerPid),
+        `监听进程 pid=${listenerPid} 应与 start.sh 入口 pid=${child.pid} 相同（shell 未 exec 时会变成 node 子进程）`
+      ).toBe(String(child.pid));
+    }
   } finally {
     stopChild(child);
-    await sleep(500);
+    await sleep(800);
+    killListener(PORT);
     cleanRun();
   }
 });
 
 test("d2 SIGTERM 后就绪检查转为 503", async () => {
+  killListener(PORT);
+  cleanRun();
   srv = await startServer({ port: PORT });
   const before = await httpRequest({ port: PORT, path: "/api/healthz" });
   expect(before.status, "停机前就绪检查应为 200").toBe(200);
@@ -158,6 +192,8 @@ test("d2 SIGTERM 后就绪检查转为 503", async () => {
 });
 
 test("d3 SIGTERM 2 秒后新请求不再被路由（监听关闭）", async () => {
+  killListener(PORT);
+  cleanRun();
   const s = await startServer({ port: PORT });
   const before = await httpRequest({ port: PORT, path: "/api/healthz" });
   expect(before.status).toBe(200);
@@ -177,6 +213,8 @@ test("d3 SIGTERM 2 秒后新请求不再被路由（监听关闭）", async () =
 });
 
 test("d4 在途 400 毫秒报名请求返回 200 且落库", async () => {
+  killListener(PORT);
+  cleanRun();
   const s = await startServer({ port: PORT });
   const email = `drain-${Date.now()}@example.test`;
   const body = JSON.stringify({
@@ -243,6 +281,8 @@ test("d4 在途 400 毫秒报名请求返回 200 且落库", async () => {
 });
 
 test("d5 SIGTERM 后 10 秒内以退出码 0 退出并清理 pid 文件", async () => {
+  killListener(PORT);
+  cleanRun();
   const s = await startServer({ port: PORT });
   expect(existsSync(PID_FILE), "启动后应存在 .run/signupkit.pid").toBe(true);
   const t0 = Date.now();
