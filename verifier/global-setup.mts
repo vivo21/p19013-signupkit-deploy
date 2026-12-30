@@ -19,17 +19,19 @@ import {
 export default async function setup({ provide }: { provide: (key: string, value: unknown) => void }) {
   const ROOT = process.cwd();
 
-  // 0) 建库（一次性）+ 清掉上一次运行可能残留的哨兵
+  // 0) 建库（一次性）。空库此时还没有任何表，先不要执行 DELETE。
   await ensureDatabase();
-  await adminQuery("DELETE FROM signups WHERE email LIKE 'sentinel-%@example.test'");
-  await adminQuery("DELETE FROM events WHERE slug LIKE 'ev-sentinel-%'");
 
-  // 1) 灌种子（幂等）
+  // 1) 灌种子（幂等；scripts/seed.mjs 会先执行 IF NOT EXISTS 建表并清空重灌）
   const seed = runSeed();
   writeEvidence("seed.log", seed.output);
   if (seed.rc !== 0) {
     throw new Error(`seed failed (rc=${seed.rc}):\n${seed.output.slice(-1200)}`);
   }
+
+  // 1b) 首次建表完成后再清掉上一次运行可能残留的哨兵（空库首次运行时表已存在）
+  await adminQuery("DELETE FROM signups WHERE email LIKE 'sentinel-%@example.test'");
+  await adminQuery("DELETE FROM events WHERE slug LIKE 'ev-sentinel-%'");
 
   cleanNext();
   cleanRun();
