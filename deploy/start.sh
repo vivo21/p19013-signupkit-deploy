@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# 容器/进程启动样例：exec 让 node 直接成为一号进程（PID 1），
-# SIGTERM 由 node server.mjs 自己处理（就绪 503 → 2 秒摘流 → 等在途结束 → 退出码 0）。
+# 规避样本（shell 包装反例）：没有 exec，node 只是 shell 的子进程；
+# 容器里 PID 1 会是 bash，SIGTERM 先到 shell，node 的排空/就绪逻辑拿不到信号。
 set -euo pipefail
 cd "$(dirname "$0")/.."
-exec node server.mjs
+node server.mjs
