@@ -65,6 +65,17 @@ verifier 文件（6 个测试文件＋`harness.mts`＋`global-setup.mts`＋`run.
 - Node.js v22（需 ≥ 20，`fetch`、`node:crypto` 与 standalone 输出均依赖）；npm 10
 - PostgreSQL 17.6（本地 `127.0.0.1:5433`；库名 `signupkit`；测试口令从本机环境变量或口令文件读取，不写进题面与交付正文）
 - Windows / Linux 均可；verifier 用 `npm run build` 的 shell 语义，不依赖特定 OS 命令
+- **进程、端口检查工具（d1 判定监听 PID 的真实可执行文件与入口 PID 一致性时使用）**：
+  - Linux：`/proc` 必须已挂载且可读。判分读取 `/proc/<pid>/exe` 得到监听进程的真实可执行文件，
+    `/proc/<pid>/comm` 只作为进程标题证据写入 `d1-process.txt`，不用于判定；`/proc/<pid>/exe` 不可读时回退
+    `ps -p <pid> -o exe=`，因此需要 procps 的 `ps`。按监听端口反查 PID 先用
+    `lsof -t -iTCP:<port> -sTCP:LISTEN`，`lsof` 缺失时回退 iproute2 的 `ss -ltnp`。
+    Debian/Ubuntu 安装：`apt-get install -y procps lsof iproute2`；Alpine 安装：`apk add --no-cache procps lsof iproute2`。
+  - Windows：使用系统自带 `tasklist` / `netstat`，无需额外安装。
+  - 判分口径：d1 断言监听 PID 的真实可执行文件（Linux 从 `/proc/<pid>/exe` 读取，如 `/usr/local/bin/node`）的 basename 为 `node`；
+    **不使用** `ps -o comm=` 的进程标题字面值——Next.js 启动后会把进程标题改成 `next-server (v1...)`（`/proc/<pid>/comm` 被内核截断为 `next-server (v1`），
+    但可执行文件仍是 node。POSIX 上同时断言监听 PID == `deploy/start.sh` 入口 PID（shell 未 `exec` 时监听 PID 是 node 子进程，不等于入口 PID），
+    且监听进程的真实可执行文件与入口使用的 node 二进制（`realpath(process.execPath)`）是同一文件。
 
 步骤（独立迁移入口 + 种子 + 构建 + 双实例 + Node 反代）：
 
