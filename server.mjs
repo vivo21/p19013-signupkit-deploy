@@ -1,6 +1,7 @@
-// 部署入口（alt 实现）：环境自检 → wx 排他锁 → 自愈拷贝静态资源 → 起 standalone。
-// 停机沿用 Next standalone 自带的 SIGTERM 排空（server.close 等连接清空后 process.exit(0)）。
+// 部署入口（alt 实现）：环境自检 → wx 排他锁 → 自愈拷贝静态资源 → 捕获 HTTP server → 起 standalone。
+// 停机契约：SIGTERM 置排空标志（就绪检查 503）→ 保持监听 2 秒等在途请求完成 → server.close() 摘流 → 退出码 0。
 import { closeSync, cpSync, existsSync, mkdirSync, openSync, readFileSync, unlinkSync, writeSync } from "node:fs";
+import http from "node:http";
 import path from "node:path";
 
 const missing = [];
@@ -70,5 +71,46 @@ const publicDst = path.join(standalone, "public");
 if (!existsSync(publicDst) && existsSync(path.join(root, "public"))) {
   cpSync(path.join(root, "public"), publicDst, { recursive: true });
 }
+
+// 捕获 Next standalone 创建的 HTTP server，并接管 SIGTERM（不让 Next 立即 close）。
+const originalCreateServer = http.createServer;
+let httpServer = null;
+http.createServer = function (...args) {
+  const s = originalCreateServer.apply(this, args);
+  httpServer = s;
+  return s;
+};
+process.env.NEXT_MANUAL_SIG_HANDLE = "1";
+
+const GRACE_MS = Number(process.env.DRAIN_GRACE_MS ?? 2000);
+const HARD_MS = Number(process.env.DRAIN_HARD_MS ?? 9000);
+let shuttingDown = false;
+
+function shutdown() {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  globalThis.__signupkitDraining = true;
+  console.log(`[signupkit] draining: readiness=503 grace=${GRACE_MS}ms`);
+  const hard = setTimeout(() => {
+    console.error("[signupkit] drain hard timeout, exiting 0");
+    process.exit(0);
+  }, HARD_MS);
+  hard.unref?.();
+  setTimeout(() => {
+    if (!httpServer) {
+      clearTimeout(hard);
+      process.exit(0);
+      return;
+    }
+    httpServer.close(() => {
+      clearTimeout(hard);
+      setTimeout(() => process.exit(0), 20);
+    });
+    if (typeof httpServer.closeIdleConnections === "function") httpServer.closeIdleConnections();
+  }, GRACE_MS);
+}
+
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);
 
 await import("./.next/standalone/server.js");

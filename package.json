@@ -6,6 +6,7 @@
     "dev": "next dev -p 3113",
     "build": "next build",
     "start": "node server.mjs",
+    "migrate": "node scripts/migrate.js",
     "seed": "node scripts/seed.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --reporter=verbose"

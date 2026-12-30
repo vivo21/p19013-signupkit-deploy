@@ -31,5 +31,17 @@ CREATE TABLE IF NOT EXISTS signups (
   UNIQUE (event_id, email)
 );
 
+-- 场次：每场活动拆成 20 个可报名时段（40 活动 × 20 = 800 场次）。
+CREATE TABLE IF NOT EXISTS sessions (
+  id         SERIAL PRIMARY KEY,
+  event_id   INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  seq        INTEGER NOT NULL,
+  title      TEXT NOT NULL,
+  starts_at  TIMESTAMPTZ NOT NULL,
+  capacity   INTEGER NOT NULL CHECK (capacity > 0),
+  UNIQUE (event_id, seq)
+);
+
 CREATE INDEX IF NOT EXISTS idx_signups_event ON signups (event_id);
 CREATE INDEX IF NOT EXISTS idx_events_starts_at ON events (starts_at);
+CREATE INDEX IF NOT EXISTS idx_sessions_event ON sessions (event_id);

@@ -21,6 +21,8 @@ type EventRow = {
   confirmed: number;
 };
 
+type SessionCountRow = { n: number };
+
 async function getEvent(slug: string): Promise<EventRow | null> {
   const rows = await q<EventRow>(
     `SELECT e.id, e.slug, e.title, e.venue, e.city, e.status, e.capacity,
@@ -46,6 +48,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const { slug } = await params;
   const [ev, origin] = await Promise.all([getEvent(slug), requestOrigin()]);
   if (!ev) notFound();
+  const sessionRows = await q<SessionCountRow>("SELECT count(*)::int AS n FROM sessions WHERE event_id = $1", [ev.id]);
+  const sessionCount = sessionRows[0]?.n ?? 0;
   const remaining = Math.max(0, ev.capacity - ev.confirmed);
   const shareUrl = `${origin}/events/${ev.slug}`;
 
@@ -77,6 +81,10 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             <tr>
               <th>状态</th>
               <td>{ev.status === "open" ? "报名中" : "已截止"}</td>
+            </tr>
+            <tr>
+              <th>场次</th>
+              <td data-testid="session-count">{sessionCount}</td>
             </tr>
             <tr>
               <th>分享链接</th>
